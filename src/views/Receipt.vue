@@ -29,7 +29,7 @@ const when = computed(() => order.value && new Date(order.value.placedAt).toLoca
 
       <div class="meta">
         <div><small>Branch / Location Code</small><span>{{ order.branchId || order.branch || '1' }}</span></div>
-        <div v-if="order.targetUrl"><small>Delivered to API</small><span style="font-family: monospace; font-size: 12px;">{{ order.targetUrl }}</span></div>
+        <div><small>Customer Name</small><span>{{ order.customer.name }}</span></div>
         <div><small>Customer Address</small><span>{{ order.customer.address }}</span></div>
         <div><small>Customer Phone</small><span>{{ order.customer.phone }}</span></div>
         <div v-if="order.customer.comments"><small>Comments</small><span>{{ order.customer.comments }}</span></div>

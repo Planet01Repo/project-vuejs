@@ -1,11 +1,12 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ORDER_API_URL, ORDER_API_KEY } from '../src/constants/api.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const counterPath = path.join(root, 'data', 'order-sequence.json')
-const CREATE_URL = process.env.ORDER_API_URL || 'http://10.0.0.166:8081/api/v1/dvago/branch/order/create'
-const API_KEY = process.env.ORDER_API_KEY || 'zA9zWwZaST2doMLiSAe0Ap5HLxWG9hd1w37Bohz5P6Jw6dXIjqAUF2GhmXb98sEgswfFXzvqjI23ZGDtHyZrWoAPKHWfEbxlelvOfrNXFSubr1BbHhwGekLjxZMeMC2u4GcwLuVGTG2X4edyacX'
+const CREATE_URL = process.env.ORDER_API_URL || ORDER_API_URL
+const API_KEY = process.env.ORDER_API_KEY || ORDER_API_KEY
 
 let queue = Promise.resolve()
 
@@ -17,6 +18,11 @@ function withLock(fn) {
 
 function pad(n) {
   return String(n).padStart(2, '0')
+}
+
+function formatOrderNumber(num, prefix = 'Demo-') {
+  const n = Number(num) || 1
+  return `${prefix}${String(n).padStart(3, '0')}`
 }
 
 function stamp(date, withTime) {
@@ -43,12 +49,13 @@ async function readCounter() {
     const nextOrderNumber = Number(parsed.nextOrderNumber)
     return {
       branchId: String(parsed.branchId || '1'),
+      prefix: String(parsed.prefix !== undefined ? parsed.prefix : 'Demo-'),
       nextOrderNumber: Number.isFinite(nextOrderNumber) && nextOrderNumber > 0 ? nextOrderNumber : 1,
       lastOrderNumber: parsed.lastOrderNumber || null,
       updatedAt: parsed.updatedAt || null
     }
   } catch {
-    return { branchId: '1', nextOrderNumber: 1, lastOrderNumber: null, updatedAt: null }
+    return { branchId: '1', prefix: 'Demo-', nextOrderNumber: 1, lastOrderNumber: null, updatedAt: null }
   }
 }
 
@@ -61,7 +68,8 @@ function buildPayload(counter, lines, customer = {}) {
   const now = new Date()
   const orderDate = stamp(now, false)
   const actualOrderDate = stamp(now, true)
-  const orderNumber = String(counter.nextOrderNumber)
+  const prefix = customer.prefix !== undefined ? String(customer.prefix) : (counter.prefix || 'Demo-')
+  const orderNumber = formatOrderNumber(counter.nextOrderNumber, prefix)
   const branchId = String(customer.branchId || counter.branchId || '1')
 
   let total = 0
@@ -91,9 +99,20 @@ function buildPayload(counter, lines, customer = {}) {
     }
   })
 
+  // Order_Type: 0 = delivery COD, 1 = paid card
+  let orderType = '0'
+  if (String(customer.orderType) === '1' || customer.orderType === 'card' || customer.orderType === 'paid') {
+    orderType = '1'
+  } else if (String(customer.orderType) === '0' || customer.orderType === 'delivery' || customer.orderType === 'cod') {
+    orderType = '0'
+  } else if (customer.orderType !== undefined && customer.orderType !== '') {
+    orderType = String(customer.orderType)
+  }
+
+  const paymentDesc = orderType === '1' ? 'Card' : 'COD'
   const billNumber = String(customer.billNumber || '4786243463')
   const comments = customer.comments?.trim()
-    || (customer.notes?.trim() ? `[Notes:${customer.notes}], [PaymentType:Cash]` : '(24.81332165, 67.0523804) [From:foodpanda], [PaymentType:Card], [WEBID:6329007]')
+    || (customer.notes?.trim() ? `[Notes:${customer.notes}], [PaymentType:${paymentDesc}]` : `(24.81332165, 67.0523804) [From:foodpanda], [PaymentType:${paymentDesc}], [WEBID:6329007]`)
 
   const order = {
     Location_Code: branchId,
@@ -109,10 +128,10 @@ function buildPayload(counter, lines, customer = {}) {
     ActualOrderDate: actualOrderDate,
     Order_Status_Code: 2,
     OrderFinalPrice: Math.round(total * 100) / 100,
-    Order_Type_Code: customer.orderTypeCode || (customer.orderType === 'delivery' ? 'D' : 'P'),
+    Order_Type_Code: customer.orderTypeCode || 'P',
     CustomerLatitude: String(customer.latitude || '24.878787210331318'),
     CustomerLongitude: String(customer.longitude || '67.06591643770925'),
-    Order_Type: String(customer.orderType || '1')
+    Order_Type: orderType
   }
 
   return {
@@ -158,8 +177,10 @@ async function handleCreate(req, res) {
     if (isMock) {
       const next = {
         branchId: payload.order.Location_Code,
+        prefix: counter.prefix || 'Demo-',
         nextOrderNumber: counter.nextOrderNumber + 1,
         lastOrderNumber: counter.nextOrderNumber,
+        lastFormattedOrderNumber: payload.order.Order_Number,
         updatedAt: new Date().toISOString()
       }
       await saveCounter(next)
@@ -188,7 +209,8 @@ async function handleCreate(req, res) {
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000)
       })
       upstreamText = await upstream.text()
     } catch (error) {
@@ -217,8 +239,10 @@ async function handleCreate(req, res) {
     // Success: increment order number in data/order-sequence.json
     const next = {
       branchId: payload.order.Location_Code,
+      prefix: counter.prefix || 'Demo-',
       nextOrderNumber: counter.nextOrderNumber + 1,
       lastOrderNumber: counter.nextOrderNumber,
+      lastFormattedOrderNumber: payload.order.Order_Number,
       updatedAt: new Date().toISOString()
     }
     await saveCounter(next)
@@ -238,7 +262,11 @@ async function handleCreate(req, res) {
 async function handleSequence(req, res) {
   if (req.method === 'GET') {
     const counter = await readCounter()
-    send(res, 200, counter)
+    send(res, 200, {
+      ...counter,
+      apiUrl: CREATE_URL,
+      formattedOrderNumber: formatOrderNumber(counter.nextOrderNumber, counter.prefix || 'Demo-')
+    })
     return
   }
 
@@ -251,12 +279,18 @@ async function handleSequence(req, res) {
         const num = Number(body.nextOrderNumber)
         if (Number.isFinite(num) && num > 0) counter.nextOrderNumber = num
       }
+      if (body.prefix !== undefined) {
+        counter.prefix = String(body.prefix)
+      }
       if (body.branchId) {
         counter.branchId = String(body.branchId)
       }
       counter.updatedAt = new Date().toISOString()
       await saveCounter(counter)
-      send(res, 200, counter)
+      send(res, 200, {
+        ...counter,
+        formattedOrderNumber: formatOrderNumber(counter.nextOrderNumber, counter.prefix || 'Demo-')
+      })
     })
     return
   }

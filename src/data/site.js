@@ -22,6 +22,7 @@ export const site = {
 
 export const branches = [
   { id: 'adamjee', name: 'Adamjee Nagar Society', address: site.address, phone: site.phone }
+
 ]
 
 export const banners = [

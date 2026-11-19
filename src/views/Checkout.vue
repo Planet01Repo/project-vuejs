@@ -6,6 +6,7 @@ import { ui } from '@/store/ui'
 import { allItems } from '@/data/site'
 import { img, onImgError, formatPrice } from '@/utils/assets'
 import { Settings2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-vue-next'
+import { ORDER_API_URL } from '@/constants/api'
 
 const router = useRouter()
 const form = reactive({
@@ -19,7 +20,9 @@ const form = reactive({
   branchId: '1',
   customerCode: 45058,
   billNumber: '',
-  apiUrl: 'http://10.0.0.166:8081/api/v1/dvago/branch/order/create',
+  orderType: '0',
+  prefix: 'Demo-',
+  apiUrl: ORDER_API_URL,
   mockMode: false
 })
 
@@ -27,7 +30,14 @@ const errors = ref({})
 const submitting = ref(false)
 const apiError = ref('')
 const showApiConfig = ref(false)
-const sequenceInfo = ref({ branchId: '1', nextOrderNumber: 1, lastOrderNumber: null })
+const sequenceInfo = ref({ branchId: '1', prefix: 'Demo-', nextOrderNumber: 1, formattedOrderNumber: 'Demo-001' })
+
+const nextOrderLabel = computed(() => {
+  if (sequenceInfo.value.formattedOrderNumber) return sequenceInfo.value.formattedOrderNumber
+  const num = sequenceInfo.value.nextOrderNumber || 1
+  const pfx = sequenceInfo.value.prefix || 'Demo-'
+  return `${pfx}${String(num).padStart(3, '0')}`
+})
 
 async function fetchSequence() {
   try {
@@ -36,6 +46,8 @@ async function fetchSequence() {
       const data = await res.json()
       sequenceInfo.value = data
       if (data.branchId) form.branchId = data.branchId
+      if (data.prefix) form.prefix = data.prefix
+      if (data.apiUrl) form.apiUrl = data.apiUrl
     }
   } catch {}
 }
@@ -84,7 +96,8 @@ async function place() {
         branchId: form.branchId.trim() || '1',
         customerCode: Number(form.customerCode) || 45058,
         billNumber: form.billNumber.trim(),
-        orderType: ui.orderType
+        prefix: form.prefix || 'Demo-',
+        orderType: String(form.orderType)
       },
       lines: cart.state.lines.map((line) => ({
         id: line.id,
@@ -119,7 +132,7 @@ async function place() {
       branchId: data.branchId || form.branchId,
       branchName: ui.branch.name,
       targetUrl: data.targetUrl || form.apiUrl,
-      payment: 'Cash on ' + (ui.orderType === 'delivery' ? 'Delivery' : 'Pickup'),
+      payment: form.orderType === '1' ? 'Paid Card (Order Type: 1)' : 'Delivery COD (Order Type: 0)',
       lines: cart.state.lines.map((l) => ({ ...l, productCode: productCodeFor(l) })),
       subtotal: data.total ?? cart.subtotal.value,
       mocked: Boolean(data.mocked),
@@ -143,7 +156,7 @@ async function place() {
     <div class="title-row">
       <h1>Checkout</h1>
       <div class="next-order-badge" title="Next order number in sequence">
-        <span>Next Order #: <strong>{{ sequenceInfo.nextOrderNumber }}</strong></span>
+        <span>Next Order #: <strong>{{ nextOrderLabel }}</strong></span>
       </div>
     </div>
 
@@ -203,13 +216,17 @@ async function place() {
           <div v-if="showApiConfig" class="config-body">
             <label style="margin-bottom: 12px;">
               Target Backend API URL
-              <input v-model="form.apiUrl" type="text" placeholder="http://10.0.0.166:8081/api/v1/dvago/branch/order/create" />
+              <input v-model="form.apiUrl" type="text" :placeholder="ORDER_API_URL" />
               <span style="font-size: 11px; color: #6b7280; font-weight: normal; margin-top: 2px;">
                 Browser communicates through the local sequence manager which forwards directly to this URL.
               </span>
             </label>
 
-            <div class="grid-3">
+            <div class="grid-4">
+              <label>
+                Order Prefix
+                <input v-model="form.prefix" type="text" placeholder="Demo-" />
+              </label>
               <label>
                 Location Code (BranchId)
                 <input v-model="form.branchId" type="text" placeholder="1" />
@@ -233,8 +250,23 @@ async function place() {
           </div>
         </div>
 
-        <h2 class="pay-h">Payment</h2>
-        <div class="pay"><span class="radio"></span> Cash on {{ ui.orderType === 'delivery' ? 'Delivery' : 'Pickup' }}</div>
+        <h2 class="pay-h">Payment Method (Order Type)</h2>
+        <div class="pay-options">
+          <label class="pay-card" :class="{ selected: form.orderType === '0' }">
+            <input v-model="form.orderType" type="radio" value="0" name="order_type_sel" />
+            <div class="pay-text">
+              <strong>Delivery COD (Cash on Delivery)</strong>
+              <small>Order_Type: "0"</small>
+            </div>
+          </label>
+          <label class="pay-card" :class="{ selected: form.orderType === '1' }">
+            <input v-model="form.orderType" type="radio" value="1" name="order_type_sel" />
+            <div class="pay-text">
+              <strong>Paid Card</strong>
+              <small>Order_Type: "1"</small>
+            </div>
+          </label>
+        </div>
 
         <div v-if="apiError" class="api-error-card">
           <AlertCircle :size="18" class="err-ico" />
@@ -246,7 +278,7 @@ async function place() {
         </div>
 
         <button class="place" type="submit" :disabled="submitting">
-          {{ submitting ? 'Placing order to API…' : `Place Order (Order #${sequenceInfo.nextOrderNumber}) · ${formatPrice(cart.subtotal.value)}` }}
+          {{ submitting ? 'Placing order to API…' : `Place Order (${nextOrderLabel}) · ${formatPrice(cart.subtotal.value)}` }}
         </button>
       </form>
 
@@ -286,6 +318,7 @@ input:focus, textarea:focus { border-color: var(--background-color); }
 small { color: #b91c1c; font-weight: 500; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .demo-config-box { border: 1px dashed var(--checkout-card-border); border-radius: 14px; padding: 12px; background: rgba(0,0,0,0.02); }
 .config-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #4b5563; background: transparent; cursor: pointer; padding: 4px 0; }
 .cfg-title { display: flex; align-items: center; gap: 6px; }
@@ -294,6 +327,13 @@ small { color: #b91c1c; font-weight: 500; }
 .mock-label { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; color: #374151; }
 .mock-label input { width: 16px; height: 16px; cursor: pointer; }
 .pay-h { margin-top: 6px; }
+.pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.pay-card { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--checkout-card-border); border-radius: 12px; background: var(--checkout-payment-card-bg); cursor: pointer; transition: all 0.2s; }
+.pay-card.selected { border-color: var(--background-color); box-shadow: 0 0 0 1px var(--background-color); }
+.pay-card input { width: 18px; height: 18px; cursor: pointer; }
+.pay-text { display: flex; flex-direction: column; }
+.pay-text strong { font-size: 13px; color: var(--checkout-heading-text); }
+.pay-text small { color: #6b7280; font-size: 11px; }
 .pay { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--checkout-card-border); border-radius: 12px; background: var(--checkout-payment-card-bg); font-weight: 600; }
 .radio { width: 16px; height: 16px; border-radius: 50%; border: 5px solid var(--background-color); }
 .api-error-card { display: flex; gap: 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 12px 14px; color: #991b1b; font-size: 13px; }
