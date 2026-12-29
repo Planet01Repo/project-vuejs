@@ -51,7 +51,7 @@ const bg = computed(() => {
 
 <style>
 .page.has-sticky-basket {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
 }
 .page {
   position: relative;

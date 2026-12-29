@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { cart } from '@/store/cart'
 import { ui } from '@/store/ui'
@@ -10,6 +10,7 @@ import {
   isValidPkMobile,
   formatPkPhoneDisplay,
   deliverySlotOptions,
+  resolveDeliverySlotLabel,
   openingHoursText
 } from '@/utils/business'
 
@@ -23,7 +24,7 @@ const form = reactive({
   mapUrl: '',
   latitude: '',
   longitude: '',
-  deliverySlot: 'asap',
+  deliverySlot: '',
   payment: 'cod',
   orderSource: '',
   comments: ''
@@ -41,9 +42,19 @@ const paymentMethods = computed(() => siteConfig.checkout?.paymentMethods || [{ 
 const orderSources = computed(() => siteConfig.checkout?.orderSources || [])
 const slotOptions = computed(() => deliverySlotOptions())
 
-onMounted(() => {
-  if (!form.deliverySlot && slotOptions.value[0]) form.deliverySlot = slotOptions.value[0].value
-})
+watch(
+  slotOptions,
+  (opts) => {
+    if (!opts.length) {
+      form.deliverySlot = ''
+      return
+    }
+    if (!opts.some((o) => o.value === form.deliverySlot)) {
+      form.deliverySlot = opts[0].value
+    }
+  },
+  { immediate: true }
+)
 
 function buildAddressLine() {
   const blockLabel =
@@ -79,12 +90,13 @@ function validate() {
   if (!form.block) e.block = 'Select your block in Naya Nazimabad.'
   if (form.block === 'Other' && !form.blockOther.trim()) e.blockOther = 'Tell us your block or area.'
   if (!form.houseStreet.trim()) e.houseStreet = 'Enter house number and street.'
-  if (!form.deliverySlot) e.deliverySlot = 'Choose a delivery time.'
+  const slotOk = slotOptions.value.some((o) => o.value === form.deliverySlot)
+  if (!form.deliverySlot || !slotOk) e.deliverySlot = 'Select a delivery time.'
   if (!form.payment) e.payment = 'Choose how you will pay.'
   errors.value = e
   const keys = Object.keys(e)
   if (keys.length) {
-    errorSummary.value = `Please fix ${keys.length} field${keys.length === 1 ? '' : 's'} below.`
+    errorSummary.value = `Please fix ${keys.length} field${keys.length === 1 ? '' : 's'} above.`
     focusFirstError(e)
   } else errorSummary.value = ''
   return !keys.length
@@ -134,7 +146,7 @@ async function place() {
   errors.value = {}
 
   const paymentLabel = paymentMethods.value.find((p) => p.id === form.payment)?.label || 'Cash on Delivery'
-  const slotLabel = slotOptions.value.find((s) => s.value === form.deliverySlot)?.label || form.deliverySlot
+  const slotLabel = resolveDeliverySlotLabel(form.deliverySlot)
 
   const customer = {
     name: form.name.trim(),
@@ -296,10 +308,17 @@ async function place() {
 
         <label>
           Delivery time *
-          <select id="field-deliverySlot" v-model="form.deliverySlot" :aria-invalid="!!errors.deliverySlot">
+          <select
+            id="field-deliverySlot"
+            v-model="form.deliverySlot"
+            :aria-invalid="!!errors.deliverySlot"
+            :aria-describedby="errors.deliverySlot ? 'err-deliverySlot' : undefined"
+          >
+            <option v-if="!slotOptions.length" disabled value="">No slots available</option>
+            <option v-else-if="!form.deliverySlot" disabled value="">Select delivery time</option>
             <option v-for="opt in slotOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
-          <small v-if="errors.deliverySlot" role="alert">{{ errors.deliverySlot }}</small>
+          <small v-if="errors.deliverySlot" id="err-deliverySlot" role="alert">{{ errors.deliverySlot }}</small>
         </label>
 
         <fieldset class="pay-field">

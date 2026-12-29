@@ -62,12 +62,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', spy))
     <section class="hero-copy wrap" aria-label="Montaro pizza Naya Nazimabad">
       <p class="status-pill" :class="{ open: isOpenNow() }">{{ openStatusLabel() }} · {{ openingHoursText() }}</p>
       <h1 class="montaro-script">{{ siteConfig.seo.homeH1 || 'Montaro Pizza in Naya Nazimabad, Karachi' }}</h1>
-      <p class="sub">
-        {{ siteConfig.seo.homeSubtext }}
-        <span class="delivery-facts">
-          {{ siteConfig.business?.deliveryFeeLabel || 'Free delivery' }} · {{ site.deliveryArea }} · {{ site.deliveryTime }}
-        </span>
-      </p>
+      <p class="sub">{{ siteConfig.seo.homeSubtext }}</p>
     </section>
 
     <HeroSlider class="hero-desktop" @banner-click="onBanner" />
@@ -169,11 +164,25 @@ onBeforeUnmount(() => window.removeEventListener('scroll', spy))
   line-height: 1.55;
   color: #374151;
 }
-.delivery-facts {
-  display: block;
-  margin-top: 4px;
-  font-weight: 600;
-  color: #1b4332;
+@media (max-width: 480px) {
+  .menu-grid :deep(.photo) {
+    aspect-ratio: 16 / 9;
+    max-height: 128px;
+  }
+  .menu-grid :deep(.desc) {
+    display: none;
+  }
+  .menu-grid :deep(.title) {
+    min-height: auto;
+    font-size: 14px;
+  }
+  .menu-grid :deep(.body) {
+    padding: 6px 8px 8px;
+  }
+  .menu-grid :deep(.atc) {
+    margin-top: 6px;
+    padding: 10px 0;
+  }
 }
 .menu {
   position: relative;

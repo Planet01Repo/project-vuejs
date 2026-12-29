@@ -35,20 +35,31 @@ function karachiParts(date = new Date()) {
     timeZone: getTimezone(),
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
-    weekday: 'short'
+    hour12: false
   }).formatToParts(date)
   const get = (type) => parts.find((p) => p.type === type)?.value
   return {
     hour: Number(get('hour')),
-    minute: Number(get('minute')),
-    weekday: get('weekday')
+    minute: Number(get('minute'))
   }
 }
 
 function toMinutes(hhmm) {
   const [h, m] = String(hhmm).split(':').map(Number)
   return h * 60 + (m || 0)
+}
+
+function fromMinutes(total) {
+  const h = Math.floor(total / 60)
+  const min = total % 60
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
+}
+
+export function formatSlotTime12(hhmm) {
+  const [h24, min] = String(hhmm).split(':').map(Number)
+  const period = h24 >= 12 ? 'PM' : 'AM'
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  return `${h12}:${String(min).padStart(2, '0')} ${period}`
 }
 
 export function isOpenNow(date = new Date()) {
@@ -68,16 +79,13 @@ export function openingHoursText() {
   return cfg().hoursLabel || 'Open daily 6 PM–11 PM'
 }
 
-export function deliverySlots(date = new Date()) {
+function rawSlots() {
   const open = toMinutes(cfg().opensAt || '18:00')
   const close = toMinutes(cfg().closesAt || '23:00')
   const slotMinutes = Number(cfg().slotMinutes || 30)
   const slots = []
   for (let m = open; m < close; m += slotMinutes) {
-    const h = Math.floor(m / 60)
-    const min = m % 60
-    const label = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
-    slots.push({ value: label, label })
+    slots.push(fromMinutes(m))
   }
   return slots
 }
@@ -87,20 +95,37 @@ export function deliverySlotOptions(date = new Date()) {
   const nowMin = hour * 60 + minute
   const open = toMinutes(cfg().opensAt || '18:00')
   const close = toMinutes(cfg().closesAt || '23:00')
-  const all = deliverySlots(date)
   const openNow = isOpenNow(date)
+  const afterClose = nowMin >= close
+  const dayWord = afterClose ? 'Tomorrow' : 'Today'
+  const options = []
 
   if (openNow) {
-    const future = all.filter((s) => toMinutes(s.value) > nowMin)
-    return [{ value: 'asap', label: 'As soon as possible' }, ...future]
+    options.push({ value: 'asap', label: 'As soon as possible' })
+    for (const slot of rawSlots()) {
+      if (toMinutes(slot) > nowMin) {
+        options.push({
+          value: `today:${slot}`,
+          label: `Today ${formatSlotTime12(slot)}`
+        })
+      }
+    }
+    return options
   }
 
-  const tomorrow = new Date(date.getTime() + 24 * 60 * 60 * 1000)
-  const dayLabel = openNow ? 'Today' : 'Next opening'
-  return all.map((s) => ({
-    value: openNow ? s.value : `next:${s.value}`,
-    label: `${dayLabel} · ${s.label}`
-  }))
+  for (const slot of rawSlots()) {
+    if (!afterClose && toMinutes(slot) <= nowMin) continue
+    options.push({
+      value: `${dayWord.toLowerCase()}:${slot}`,
+      label: `${dayWord} ${formatSlotTime12(slot)}`
+    })
+  }
+  return options
+}
+
+export function resolveDeliverySlotLabel(value, date = new Date()) {
+  const opts = deliverySlotOptions(date)
+  return opts.find((o) => o.value === value)?.label || value || ''
 }
 
 export function uniqueMenuItems() {

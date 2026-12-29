@@ -142,9 +142,11 @@ function buildJsonLd(config) {
       offers: { '@type': 'Offer', price: String(item.price), priceCurrency: 'PKR' }
     })
   }
+  const baseUrl = (seo.canonical || site.siteUrl || '').replace(/\/?$/, '/')
   const payload = {
     '@context': 'https://schema.org',
     '@type': 'Restaurant',
+    '@id': `${baseUrl}#restaurant`,
     name: site.name || 'Montaro',
     description: business.kitchenDescription || seo.description,
     url: seo.canonical || site.siteUrl,
@@ -152,6 +154,7 @@ function buildJsonLd(config) {
     telephone: site.phoneTel || site.phone,
     servesCuisine: 'Pizza',
     priceRange: business.priceRange || 'Rs 500 - Rs 1400',
+    currenciesAccepted: 'PKR',
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Naya Nazimabad, Karachi',

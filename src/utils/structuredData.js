@@ -71,9 +71,9 @@ export function buildHomeFallbackHtml(config = siteConfig) {
     })
     .join('\n    ')
 
-  return `<main id="montaro-static-fallback">
+  return `<div class="montaro-prerender" data-prerender="home">
   <h1>${seo.homeH1 || 'Montaro Pizza in Naya Nazimabad, Karachi'}</h1>
-  <p>${business.kitchenDescription || 'Montaro is a home-based pizza kitchen in Naya Nazimabad, Karachi.'} We deliver ${business.deliveryFeeLabel || 'free delivery'} inside Naya Nazimabad only.</p>
+  <p>${business.kitchenDescription || 'Montaro is a home-based pizza kitchen in Naya Nazimabad, Karachi.'} ${business.deliveryFeeLabel || 'Free delivery'}.</p>
   <h2>Menu and prices</h2>
   <ul>
     ${menuLi}
@@ -84,7 +84,7 @@ export function buildHomeFallbackHtml(config = siteConfig) {
   <p>Order on this website, call <a href="tel:${site.phoneTel}">${site.phone}</a>, or <a href="https://wa.me/${site.whatsapp}">message Montaro on WhatsApp</a>.</p>
   <h2>Who delivers pizza in Naya Nazimabad?</h2>
   <p>Montaro delivers pizza to homes across Naya Nazimabad, Karachi, every evening from 6 PM to 11 PM.</p>
-</main>`
+</div>`
 }
 
 function openingFallbackText(business) {
