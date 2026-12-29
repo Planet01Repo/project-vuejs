@@ -10,8 +10,8 @@ import PopularCard from './PopularCard.vue'
       <header class="head">
         <Flame class="fire" />
         <div class="titles">
-          <h2 class="black-bold-header">Popular Items</h2>
-          <p class="sub">Most ordered right now</p>
+          <h2 class="black-bold-header">Opening Special</h2>
+          <p class="sub">Chicken tikka pizza in Naya Nazimabad</p>
         </div>
       </header>
       <div class="grid">

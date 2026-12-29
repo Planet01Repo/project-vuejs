@@ -178,36 +178,36 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.d
 .variants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .variant { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px; min-height: 84px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: all .15s; }
 .variant:hover { border-color: #e9a99d; }
-.variant.on { border-color: #e48f80; background: #fdecea; }
+.variant.on { border-color: #e48f80; background: #e8f5e9; }
 .radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9ca3af; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #fff; }
-.variant.on .radio { border-color: #cc3e27; background: #cc3e27; box-shadow: none; color: #fff; }
+.variant.on .radio { border-color: #1B4332; background: #1B4332; box-shadow: none; color: #fff; }
 .rk { width: 14px; height: 14px; stroke-width: 3; }
 .vt { display: flex; flex-direction: column; min-width: 0; }
 .vn { font-size: 17px; font-weight: 700; color: #111; line-height: 1.2; }
-.variant.on .vn { color: #cc3e27; }
+.variant.on .vn { color: #1B4332; }
 .vp { font-size: 15px; font-weight: 700; color: #111; line-height: 1.3; }
 .vo { font-size: 10px; font-weight: 700; color: #111; text-decoration: line-through; }
 
 .group { margin-top: 16px; padding: 10px; border: 1px solid #ececec; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
 .gh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 18px; }
 .gh h3 { font-size: 20px; font-weight: 700; color: #111; }
-.opt { padding: 3px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: #cc3e27; background: #fdecea; border: 1px solid #f3c4bc; }
+.opt { padding: 3px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: #1B4332; background: #e8f5e9; border: 1px solid #c5e2cc; }
 .opt-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-top: 8px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; text-align: left; box-shadow: 0 1px 4px rgba(0,0,0,.04); transition: all .15s; }
 .opt-row:first-of-type { margin-top: 0; }
-.opt-row.on { border-color: #e48f80; background: #fdecea; }
+.opt-row.on { border-color: #e48f80; background: #e8f5e9; }
 .box { flex: none; width: 24px; height: 24px; border: 2px solid #d1d5db; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.opt-row.on .box { background: #cc3e27; border-color: #cc3e27; color: #fff; }
+.opt-row.on .box { background: #1B4332; border-color: #1B4332; color: #fff; }
 .ck { width: 14px; height: 14px; stroke-width: 3; }
 .on-name { flex: 1; font-size: 17px; color: #111; }
 .on-price { font-size: 17px; font-weight: 700; color: #111; }
 
 /* ---- bottom bar ---- */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px 16px; background: #fff; box-shadow: 0 -8px 20px rgba(0,0,0,.06); }
-.qty { display: flex; align-items: center; gap: 0; border: 2px solid #f3c4bc; border-radius: 999px; background: #fff; padding: 3px; }
+.qty { display: flex; align-items: center; gap: 0; border: 2px solid #c5e2cc; border-radius: 999px; background: #fff; padding: 3px; }
 .qty button { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
 .qty button:active { transform: scale(.92); }
-.q-minus { background: #fdecea; color: #cc3e27; }
-.q-plus { background: #cc3e27; color: #fff; }
+.q-minus { background: #e8f5e9; color: #1B4332; }
+.q-plus { background: #1B4332; color: #fff; }
 .q-ico { width: 20px; height: 20px; }
 .q-num { min-width: 48px; text-align: center; font-size: 18px; font-weight: 700; color: #111; }
 .add { flex: 0 1 300px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 15px 18px; border-radius: 12px; background: linear-gradient(135deg, #d0412a, #be3720); color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 8px 18px rgba(204,62,39,.35); transition: all .15s; white-space: nowrap; }

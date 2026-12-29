@@ -23,8 +23,8 @@ const number = computed(() => {
 // Pre-filled message; mentions the item when the product popup is open.
 const href = computed(() => {
   const msg = ui.itemModal
-    ? `Hi ${site.name}, I'm interested in ${ui.itemModal.name}. ${window.location.href}`
-    : `Hi ${site.name}, I'd like to place an order.`
+    ? `Hi ${site.name}, I'm interested in ${ui.itemModal.name} for delivery in Naya Nazimabad. ${window.location.href}`
+    : `Hi ${site.name}, I'd like to order pizza in Naya Nazimabad, Karachi.`
   return `https://wa.me/${number.value}?text=${encodeURIComponent(msg)}`
 })
 </script>

@@ -1,7 +1,7 @@
-Optional drop-in assets (served from `/images/...`). If a file is missing, a built-in fallback is drawn instead.
+Montaro self-hosted assets (served from `/images/...`):
 
-- `google-play.webp`, `app-store.webp`  – store badges (header bar + footer)
-- `indolj-new-red.webp`                 – "Powered by" logo in the footer
+- `montaro-logo.png` — header, footer, favicon
+- `montaro-poster.jpg` — hero banner & menu imagery
+- `montaro-pizza.jpg` — product card image (same as poster for launch)
 
-To self-host product / banner / category images too, copy them here and set `VITE_ASSET_BASE=/images/` in `.env`.
-File names are identical to the reference site's (e.g. `1737385064-asdasd.webp`).
+Set `VITE_ASSET_BASE=/images/` in `.env` if you change the folder.

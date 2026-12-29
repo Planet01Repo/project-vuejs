@@ -1,6 +1,6 @@
 import { reactive, computed, watch } from 'vue'
 
-const KEY = 'pgp_cart_v1'
+const KEY = 'montaro_cart_v1'
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || [] } catch { return [] } }
 
 const state = reactive({ lines: load() })

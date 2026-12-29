@@ -9,7 +9,7 @@ const links = [
   { to: '/', title: 'Home', icon: House },
   { to: '/pages/privacy-policy', title: 'Privacy Policy', icon: FileText },
   { to: '/pages/faqs', title: 'FAQs', icon: CircleHelp },
-  { to: '/pages/shipping-policy', title: 'Shipping Policy', icon: Truck },
+  { to: '/pages/shipping-policy', title: 'Delivery Policy', icon: Truck },
   { to: '/pages/terms-and-conditions', title: 'Terms And Conditions', icon: ScrollText }
 ]
 const close = () => (ui.pageMenuOpen = false)
@@ -24,8 +24,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDoc))
       <RouterLink v-for="l in links" :key="l.to" :to="l.to" class="item" @click="close">
         <span class="ic"><component :is="l.icon" :size="16" /></span>{{ l.title }}
       </RouterLink>
-      <a class="item" :href="'tel:' + site.phone" @click="close"><span class="ic"><Phone :size="16" /></span>{{ site.phone }}</a>
-      <a class="item" :href="site.playStore" target="_blank" rel="noopener" @click="close"><span class="ic"><Smartphone :size="16" /></span>Download our app</a>
+      <a class="item" :href="'tel:' + site.phoneTel" @click="close"><span class="ic"><Phone :size="16" /></span>{{ site.phone }}</a>
+      <a class="item" :href="'https://wa.me/' + site.whatsapp" target="_blank" rel="noopener noreferrer" @click="close"><span class="ic"><Smartphone :size="16" /></span>WhatsApp order</a>
     </nav>
   </Transition>
 </template>

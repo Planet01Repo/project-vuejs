@@ -1,15 +1,55 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '@/views/Home.vue'
+import { siteConfig } from '@/data/site'
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: Home },
-    { path: '/product/:slug', name: 'product', component: Home },
-    { path: '/pages/:slug', name: 'page', component: () => import('@/views/CmsPage.vue'), props: true },
-    { path: '/checkout', name: 'checkout', component: () => import('@/views/Checkout.vue') },
-    { path: '/receipt', name: 'receipt', component: () => import('@/views/Receipt.vue') },
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFound.vue') }
+    {
+      path: '/',
+      name: 'home',
+      component: Home,
+      meta: { title: 'Montaro Pizza Naya Nazimabad Karachi | Order Online' }
+    },
+    {
+      path: '/product/:slug',
+      name: 'product',
+      component: Home,
+      meta: { title: 'Menu | Montaro Pizza Naya Nazimabad' }
+    },
+    {
+      path: '/pages/:slug',
+      name: 'page',
+      component: () => import('@/views/CmsPage.vue'),
+      props: true,
+      meta: { title: 'Montaro' }
+    },
+    {
+      path: '/checkout',
+      name: 'checkout',
+      component: () => import('@/views/Checkout.vue'),
+      meta: { title: 'Checkout | Montaro Pizza Naya Nazimabad', robots: 'noindex' }
+    },
+    {
+      path: '/receipt',
+      name: 'receipt',
+      component: () => import('@/views/Receipt.vue'),
+      meta: { title: 'Order Confirmed | Montaro', robots: 'noindex' }
+    },
+    {
+      path: '/order/:id',
+      name: 'order-status',
+      component: () => import('@/views/OrderStatus.vue'),
+      props: true,
+      meta: { title: 'Order Status | Montaro', robots: 'noindex' }
+    },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('@/views/Admin.vue'),
+      meta: { title: 'Admin | Montaro', robots: 'noindex' }
+    },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFound.vue'), meta: { title: 'Page Not Found | Montaro' } }
   ],
   scrollBehavior(to, from, saved) {
     if (saved) return saved
@@ -18,3 +58,18 @@ export default createRouter({
     return { top: 0 }
   }
 })
+
+router.afterEach((to) => {
+  let robots = document.querySelector('meta[name="robots"]')
+  if (!robots) {
+    robots = document.createElement('meta')
+    robots.name = 'robots'
+    document.head.appendChild(robots)
+  }
+  robots.content = to.meta.robots === 'noindex' ? 'noindex, nofollow' : 'index, follow'
+  const seoTitle = siteConfig.seo?.title
+  if (to.name === 'home' && seoTitle) document.title = seoTitle
+  else if (to.meta.title) document.title = to.meta.title
+})
+
+export default router

@@ -1,11 +1,11 @@
 {
-  "name": "pieguys-pizzas-vue",
+  "name": "montaro-pizza-vue",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/inject-static-html.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,56 +1,139 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronUp, Search, ArrowLeft } from 'lucide-vue-next'
+import { ShoppingBag } from 'lucide-vue-next'
+import { cart } from '@/store/cart'
+import { ui } from '@/store/ui'
+import { formatPrice } from '@/utils/assets'
 
 const route = useRoute()
 const router = useRouter()
-const y = ref(0)
-const onScroll = () => (y.value = window.scrollY)
-onMounted(() => { onScroll(); window.addEventListener('scroll', onScroll, { passive: true }) })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+
+const hideChrome = computed(() =>
+  ['checkout', 'receipt', 'admin', 'order-status'].includes(route.name)
+)
 
 const isHome = computed(() => ['home', 'product'].includes(route.name))
-const showTop = computed(() => y.value > 400)
-const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-const toSearch = () => { toTop(); setTimeout(() => document.getElementById('menu-search')?.focus({ preventScroll: true }), 450) }
+
+const openBasket = () => (ui.cartOpen = true)
 </script>
 
 <template>
   <Transition name="fade">
-    <div v-if="!isHome" class="back-wrap">
-      <button class="back" @click="router.push('/')">
-        <span class="shine"><span class="shine-bar"></span></span>
-        <ArrowLeft :size="14" class="rel" />
-        <span class="rel label"><span>Back to</span> <span>Menu</span></span>
-        <span class="dot"></span>
-      </button>
+    <div v-if="!hideChrome && !isHome" class="back-wrap">
+      <button class="back" type="button" @click="router.push('/')">← Back to menu</button>
     </div>
   </Transition>
 
   <Transition name="fade">
-    <button v-if="showTop" class="top" aria-label="Scroll to top" @click="toTop"><ChevronUp class="top-ico" /></button>
-  </Transition>
-
-  <Transition name="fade">
-    <button v-if="isHome && showTop" class="srch" aria-label="Search menu" @click="toSearch"><Search :size="20" /></button>
+    <button
+      v-if="!hideChrome && cart.count.value"
+      class="sticky-basket"
+      type="button"
+      aria-label="Open order basket"
+      @click="openBasket"
+    >
+      <span class="basket-icon">
+        <ShoppingBag :size="22" />
+        <span class="basket-count">{{ cart.count.value }}</span>
+      </span>
+      <span class="basket-text">
+        <strong>View basket</strong>
+        <small>{{ formatPrice(cart.subtotal.value) }}</small>
+      </span>
+    </button>
   </Transition>
 </template>
 
 <style scoped>
-.top, .srch { position: fixed; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--background-color); color: var(--foreground-color); border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,.2); transition: all .5s ease-in-out; }
-.top { bottom: 16px; right: 16px; width: 44px; height: 44px; }
-.top-ico { width: 24px; height: 24px; }
-.srch { bottom: 16px; left: 16px; width: 52px; height: 52px; }
-.top:active, .srch:active { transform: scale(.95); }
-.back-wrap { position: fixed; bottom: 2%; right: 16px; z-index: 50; }
-.back { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: linear-gradient(to right, #e11d48, #dc2626, #be123c); color: #fff; font-weight: 700; font-size: 12px; border-radius: 999px; box-shadow: 0 10px 15px -3px rgba(244,63,94,.4); transition: all .3s; }
-.back:hover { transform: scale(1.05); }
-.shine { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; }
-.shine-bar { position: absolute; left: -100%; top: 0; height: 100%; width: 50%; background: linear-gradient(to right, transparent, rgba(255,255,255,.3), transparent); transform: skewX(12deg); }
-.back:hover .shine-bar { animation: shine .7s ease; }
-.rel { position: relative; }
-.label { font-weight: 800; letter-spacing: .025em; }
-.dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #facc15; box-shadow: 0 1px 2px rgba(250,204,21,.5); animation: pulse 2s infinite; }
-@media (min-width: 640px) { .top { bottom: 24px; } .top-ico { width: 32px; height: 32px; } .srch { bottom: 16px; } .back { padding: 8px 12px; gap: 6px; } }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.back-wrap {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  z-index: 45;
+}
+.back {
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1b4332;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  min-height: 44px;
+}
+
+.sticky-basket {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #f08a24;
+  color: #fff;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  min-height: 52px;
+  font-weight: 700;
+}
+.basket-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.basket-count {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #1b4332;
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
+.basket-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  text-align: left;
+}
+.basket-text strong {
+  font-size: 14px;
+}
+.basket-text small {
+  font-size: 12px;
+  opacity: 0.95;
+}
+
+@media (min-width: 768px) {
+  .sticky-basket {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: auto;
+    min-width: 220px;
+    border-radius: 999px;
+  }
+}
 </style>

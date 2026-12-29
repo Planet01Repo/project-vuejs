@@ -58,7 +58,18 @@ function clickSlide(b) { if (!moved && b.target) emit('banner-click', b.target) 
     @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" aria-roledescription="carousel">
     <div class="track" :style="trackStyle" @transitionend="onEnd">
       <div v-for="(b, i) in slides" :key="i" class="slide" :class="{ clickable: b.target }" @click="clickSlide(b)">
-        <img :src="img(b.src)" :alt="`Banner ${(i % n) + 1}`" draggable="false" data-wide="1" :class="{ on: i % n === active || (i === n && active === 0) }" :fetchpriority="i === 0 ? 'high' : 'auto'" @error="onImgError" />
+        <img
+          :src="img(b.src)"
+          :alt="`Banner ${(i % n) + 1}`"
+          draggable="false"
+          data-wide="1"
+          width="1200"
+          height="400"
+          :loading="i === 0 ? 'eager' : 'lazy'"
+          :class="{ on: i % n === active || (i === n && active === 0) }"
+          :fetchpriority="i === 0 ? 'high' : 'auto'"
+          @error="onImgError"
+        />
       </div>
     </div>
 
@@ -69,25 +80,15 @@ function clickSlide(b) { if (!moved && b.target) emit('banner-click', b.target) 
       <button v-for="(b, i) in banners" :key="i" class="dot" :class="{ active: i === active }" :aria-label="`Go to slide ${i + 1}`" @click.stop="go(i)"></button>
     </div>
 
-    <div class="payment-image animate-fade-in">
-      <div class="glass-bg"></div>
-      <div class="glass">
-        <span class="sp">Secure Payments</span>
-        <div class="cards">
-          <div class="card"><svg viewBox="0 0 48 16" aria-label="Visa"><text x="24" y="13" text-anchor="middle" font-family="Poppins,sans-serif" font-style="italic" font-weight="800" font-size="15" fill="#1a1f71">VISA</text></svg></div>
-          <div class="card"><svg viewBox="0 0 48 16" aria-label="Mastercard"><circle cx="19" cy="8" r="7" fill="#eb001b" /><circle cx="29" cy="8" r="7" fill="#f79e1b" opacity=".9" /></svg></div>
-        </div>
-      </div>
-    </div>
   </section>
 </template>
 
 <style scoped>
-.slider { position: relative; z-index: 1; width: 94%; margin: 0 auto 4px; overflow: hidden; background: #f3f4f6; border-top: 1px solid var(--background-color); border-bottom: 1px solid var(--background-color); touch-action: pan-y; user-select: none; }
-.track { display: flex; align-items: flex-start; will-change: transform; }
-.slide { flex: none; width: 100%; position: relative; overflow: hidden; cursor: default; }
+.slider { position: relative; z-index: 1; width: 94%; max-width: 1280px; height: clamp(190px, 32vw, 390px); margin: 0 auto 14px; overflow: hidden; background: #f3f4f6; border: 1px solid rgba(27,67,50,.15); border-radius: 22px; touch-action: pan-y; user-select: none; }
+.track { display: flex; align-items: stretch; height: 100%; will-change: transform; }
+.slide { flex: none; width: 100%; height: 100%; position: relative; overflow: hidden; cursor: default; }
 .slide.clickable { cursor: pointer; }
-.slide img { width: 100%; height: auto; object-fit: contain; transform: scale(1.05); opacity: .8; transition: all .7s; }
+.slide img { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.04); opacity: .86; transition: all .7s; }
 .slide img.on { transform: scale(1); opacity: 1; }
 
 .arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; background: #fffafac2; color: #6b7280; border-radius: 50%; padding: 4px; transition: all .3s; display: flex; }
@@ -110,7 +111,7 @@ function clickSlide(b) { if (!moved && b.target) emit('banner-click', b.target) 
 .card svg { width: 20px; height: 12px; }
 
 @media (min-width: 640px) {
-  .slider { width: 96%; }
+  .slider { width: 96%; border-radius: 26px; }
   .arrow { padding: 6px; } .arrow.left { left: 8px; } .arrow.right { right: 8px; }
   .ar-ico { width: 20px; height: 20px; }
   .dots { bottom: 8px; gap: 6px; } .dot { width: 6px; height: 6px; } .dot.active { width: 24px; }
@@ -122,7 +123,7 @@ function clickSlide(b) { if (!moved && b.target) emit('banner-click', b.target) 
   .card svg { width: 56px; height: 12px; transform: scale(1.5); }
 }
 @media (min-width: 768px) {
-  .slider { margin: 24px auto; }
+  .slider { margin: 12px auto 18px; }
   .arrow { padding: 8px; } .arrow.left { left: 12px; } .arrow.right { right: 12px; }
   .ar-ico { width: 24px; height: 24px; }
   .dots { bottom: 16px; gap: 8px; } .dot { width: 8px; height: 8px; } .dot.active { width: 32px; }
@@ -130,7 +131,7 @@ function clickSlide(b) { if (!moved && b.target) emit('banner-click', b.target) 
   .card svg { height: 24px; }
 }
 @media (min-width: 1024px) {
-  .slider { margin: 8px auto; }
+  .slider { margin: 10px auto 20px; }
   .arrow { padding: 10px; } .arrow.left { left: 16px; } .arrow.right { right: 16px; }
   .dots { bottom: 24px; gap: 12px; } .dot { width: 10px; height: 10px; } .dot.active { width: 40px; }
   .glass { padding: 6px 20px; }

@@ -1,0 +1,187 @@
+{
+  "site": {
+    "name": "Montaro",
+    "tagline": "Good Food · Great Mood",
+    "motto": "Taste the Happiness",
+    "siteUrl": "https://montaro.planet01.net",
+    "logo": "/images/montaro-logo.png",
+    "background": "/images/montaro-banner-opening.jpg",
+    "phone": "0332-3965296",
+    "phoneTel": "+923323965296",
+    "whatsapp": "923323965296",
+    "email": "",
+    "address": "Naya Nazimabad, Karachi",
+    "deliveryArea": "Naya Nazimabad, Karachi",
+    "deliveryTime": "45–50 minutes",
+    "deliveryMinutesLabel": "45 to 50 minutes",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Naya+Nazimabad+Karachi",
+    "facebook": "",
+    "instagram": "",
+    "playStore": "",
+    "appStore": ""
+  },
+  "seo": {
+    "title": "Montaro Pizza Naya Nazimabad Karachi | Order Chicken Tikka Pizza Online",
+    "description": "Order Montaro pizza in Naya Nazimabad, Karachi. Medium Chicken Tikka Pizza Rs. 500 opening special, 3 pizzas for Rs. 1400. Delivery in 45–50 mins. Call or WhatsApp 0332-3965296.",
+    "canonical": "https://montaro.planet01.net/",
+    "ogTitle": "Montaro Pizza — Naya Nazimabad, Karachi | Order Online",
+    "ogDescription": "Chicken tikka pizza delivery in Naya Nazimabad. Opening special Rs. 500. Order online or on WhatsApp 0332-3965296.",
+    "ogImage": "https://montaro.planet01.net/images/montaro-banner-opening.jpg",
+    "twitterTitle": "Montaro Pizza Naya Nazimabad Karachi",
+    "twitterDescription": "Order chicken tikka pizza in Naya Nazimabad — Montaro delivery 45–50 mins.",
+    "themeColor": "#1B4332",
+    "homeH1": "Montaro Pizza in Naya Nazimabad, Karachi",
+    "homeSubtext": "Home-based pizza kitchen in Naya Nazimabad. Medium Chicken Tikka Rs. 500. Free delivery."
+  },
+  "business": {
+    "timezone": "Asia/Karachi",
+    "opensAt": "18:00",
+    "closesAt": "23:00",
+    "hoursLabel": "Open today 6 PM–11 PM",
+    "hoursShort": "6 PM to 11 PM",
+    "deliveryFee": 0,
+    "deliveryFeeLabel": "Free delivery in Naya Nazimabad",
+    "deliveryMinutesLabel": "45 to 50 minutes",
+    "priceRange": "Rs 500 - Rs 1400",
+    "kitchenDescription": "Montaro is a home-based pizza kitchen in Naya Nazimabad, Karachi. We make fresh chicken tikka pizza at home and deliver it free, inside Naya Nazimabad only.",
+    "slotMinutes": 30,
+    "blocks": [
+      "Block A",
+      "Block B",
+      "Block C",
+      "Block D",
+      "Block E",
+      "Block F",
+      "Block G",
+      "Block H",
+      "Other"
+    ]
+  },
+  "checkout": {
+    "paymentMethods": [
+      { "id": "cod", "label": "Cash on Delivery" },
+      { "id": "bank_transfer", "label": "Bank Transfer (details on WhatsApp)" }
+    ],
+    "orderSources": [
+      "WhatsApp group",
+      "Instagram",
+      "Facebook",
+      "Google",
+      "Neighbour",
+      "Other"
+    ]
+  },
+  "branches": [
+    {
+      "id": "nayanazimabad",
+      "name": "Naya Nazimabad",
+      "address": "Delivery & pickup · Naya Nazimabad, Karachi only",
+      "phone": "0332-3965296"
+    }
+  ],
+  "banners": [
+    { "src": "/images/montaro-banner-opening.jpg", "target": "popular" },
+    { "src": "/images/montaro-banner-deal.jpg", "target": "deals" },
+    { "src": "/images/montaro-banner-location.jpg", "target": "opening" }
+  ],
+  "ingredientIcons": {
+    "Chicken": "/images/montaro-product-chicken-tikka.jpg"
+  },
+  "popularItems": [
+    {
+      "id": "mt-chicken-tikka",
+      "name": "Medium Chicken Tikka Pizza",
+      "productCode": "MT-CT-MED",
+      "image": "/images/montaro-product-chicken-tikka.jpg",
+      "price": 500,
+      "oldPrice": 600,
+      "from": false,
+      "tags": ["Chicken"],
+      "description": "Opening special in Naya Nazimabad — grilled chicken tikka, bell peppers, onions, and stretchy mozzarella on a medium pizza. Hot & fresh delivered in 45–50 mins."
+    }
+  ],
+  "categories": [
+    {
+      "id": "opening",
+      "name": "Opening Special",
+      "icon": null,
+      "banner": "/images/montaro-banner-opening.jpg",
+      "items": [
+        {
+          "id": "mt-opening",
+          "name": "Medium Chicken Tikka Pizza",
+          "productCode": "MT-CT-MED",
+          "description": "Our opening special — save Rs. 100! Only in Naya Nazimabad.",
+          "image": "/images/montaro-product-chicken-tikka.jpg",
+          "price": 500,
+          "oldPrice": 600,
+          "discount": 17,
+          "tags": ["Chicken"]
+        }
+      ]
+    },
+    {
+      "id": "deals",
+      "name": "Deals",
+      "icon": null,
+      "banner": "/images/montaro-banner-deal.jpg",
+      "items": [
+        {
+          "id": "mt-triple",
+          "name": "3 Medium Chicken Tikka Pizzas",
+          "productCode": "MT-3PIZZA",
+          "description": "Best value for families & friends in Naya Nazimabad — 3 medium chicken tikka pizzas.",
+          "image": "/images/montaro-product-triple-deal.jpg",
+          "price": 1400,
+          "oldPrice": 1800,
+          "discount": 22
+        }
+      ]
+    },
+    {
+      "id": "pizzas",
+      "name": "Pizzas",
+      "icon": null,
+      "banner": "/images/montaro-banner-opening.jpg",
+      "items": [
+        {
+          "id": "mt-pizza-single",
+          "name": "Medium Chicken Tikka Pizza",
+          "productCode": "MT-CT-MED",
+          "description": "Medium size · Chicken tikka flavor",
+          "image": "/images/montaro-product-chicken-tikka.jpg",
+          "price": 500,
+          "oldPrice": 600,
+          "tags": ["Chicken"]
+        }
+      ]
+    },
+    {
+      "id": "coming-soon",
+      "name": "Coming Soon",
+      "icon": null,
+      "banner": "/images/montaro-banner-location.jpg",
+      "comingSoon": true,
+      "comingSoonNote": "Burgers, rolls, fries & more — launching soon in Naya Nazimabad.",
+      "items": []
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Where does Montaro deliver pizza?",
+      "a": "We deliver across Naya Nazimabad, Karachi only. Add your full address in Naya Nazimabad at checkout."
+    },
+    {
+      "q": "How long does delivery take?",
+      "a": "Most orders arrive in 45–50 minutes, depending on your exact location in Naya Nazimabad."
+    },
+    {
+      "q": "What pizza do you offer right now?",
+      "a": "Our launch menu is Medium Chicken Tikka Pizza at Rs. 500 (opening special). We also offer 3 medium pizzas for Rs. 1400."
+    },
+    {
+      "q": "How can I order?",
+      "a": "Order online on this website (cash on delivery) or tap WhatsApp to chat with us at 0332-3965296."
+    }
+  ]
+}

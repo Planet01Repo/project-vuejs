@@ -3,148 +3,180 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { cart } from '@/store/cart'
 import { ui } from '@/store/ui'
-import { allItems } from '@/data/site'
+import { site, siteConfig } from '@/data/site'
 import { img, onImgError, formatPrice } from '@/utils/assets'
-import { Settings2, ChevronDown, ChevronUp, AlertCircle } from 'lucide-vue-next'
-import { ORDER_API_URL } from '@/constants/api'
+import { buildOrderWhatsAppUrl } from '@/utils/whatsappOrder'
+import {
+  isValidPkMobile,
+  formatPkPhoneDisplay,
+  deliverySlotOptions,
+  openingHoursText
+} from '@/utils/business'
 
 const router = useRouter()
 const form = reactive({
-  name: ui.user?.name || '',
-  phone: ui.user?.phone || '',
-  phoneExtension: '',
-  email: '',
-  address: '',
-  comments: '',
-  notes: '',
-  branchId: '1',
-  customerCode: 45058,
-  billNumber: '',
-  orderType: '0',
-  prefix: 'Demo-',
-  apiUrl: ORDER_API_URL,
-  mockMode: false
+  name: '',
+  phone: '',
+  block: '',
+  blockOther: '',
+  houseStreet: '',
+  mapUrl: '',
+  latitude: '',
+  longitude: '',
+  deliverySlot: 'asap',
+  payment: 'cod',
+  orderSource: '',
+  comments: ''
 })
 
+const showMapFields = ref(false)
 const errors = ref({})
 const submitting = ref(false)
-const apiError = ref('')
-const showApiConfig = ref(false)
-const sequenceInfo = ref({ branchId: '1', prefix: 'Demo-', nextOrderNumber: 1, formattedOrderNumber: 'Demo-001' })
+const locating = ref(false)
+const locationMsg = ref('')
+const errorSummary = ref('')
 
-const nextOrderLabel = computed(() => {
-  if (sequenceInfo.value.formattedOrderNumber) return sequenceInfo.value.formattedOrderNumber
-  const num = sequenceInfo.value.nextOrderNumber || 1
-  const pfx = sequenceInfo.value.prefix || 'Demo-'
-  return `${pfx}${String(num).padStart(3, '0')}`
-})
-
-async function fetchSequence() {
-  try {
-    const res = await fetch('/api/local/order/sequence')
-    if (res.ok) {
-      const data = await res.json()
-      sequenceInfo.value = data
-      if (data.branchId) form.branchId = data.branchId
-      if (data.prefix) form.prefix = data.prefix
-      if (data.apiUrl) form.apiUrl = data.apiUrl
-    }
-  } catch {}
-}
+const blocks = computed(() => siteConfig.business?.blocks || ['Other'])
+const paymentMethods = computed(() => siteConfig.checkout?.paymentMethods || [{ id: 'cod', label: 'Cash on Delivery' }])
+const orderSources = computed(() => siteConfig.checkout?.orderSources || [])
+const slotOptions = computed(() => deliverySlotOptions())
 
 onMounted(() => {
-  fetchSequence()
+  if (!form.deliverySlot && slotOptions.value[0]) form.deliverySlot = slotOptions.value[0].value
 })
 
-function productCodeFor(line) {
-  if (line.productCode) return line.productCode
-  if (line.ProductCode) return line.ProductCode
-  if (line.code) return line.code
-  const [itemId, variantName] = String(line.id).split('|')
-  const item = allItems().find((entry) => entry.id === itemId)
-  const variant = item?.variants?.find((entry) => entry.name === variantName)
-  return variant?.productCode || variant?.ProductCode || item?.productCode || item?.ProductCode || item?.code || itemId || 'PROD1'
+function buildAddressLine() {
+  const blockLabel =
+    form.block === 'Other' ? form.blockOther.trim() : form.block.trim()
+  const parts = [form.houseStreet.trim(), blockLabel, site.deliveryArea].filter(Boolean)
+  return parts.join(', ')
+}
+
+function nextOrderId() {
+  const n = Date.now().toString(36).toUpperCase()
+  return `MT-${n.slice(-6)}`
+}
+
+const fieldOrder = ['name', 'phone', 'block', 'blockOther', 'houseStreet', 'deliverySlot', 'payment']
+
+function focusFirstError(e) {
+  for (const key of fieldOrder) {
+    if (!e[key]) continue
+    const el = document.getElementById(`field-${key}`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.focus({ preventScroll: true })
+      break
+    }
+  }
 }
 
 function validate() {
   const e = {}
   if (!form.name.trim()) e.name = 'Please enter your name.'
   if (!form.phone.trim()) e.phone = 'Please enter your phone number.'
-  if (!form.address.trim()) e.address = 'Please enter your address.'
-  if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Please enter a valid email address.'
+  else if (!isValidPkMobile(form.phone)) e.phone = 'Use a Pakistani mobile like 03XX XXXXXXX or +92 3XX XXXXXXX.'
+  if (!form.block) e.block = 'Select your block in Naya Nazimabad.'
+  if (form.block === 'Other' && !form.blockOther.trim()) e.blockOther = 'Tell us your block or area.'
+  if (!form.houseStreet.trim()) e.houseStreet = 'Enter house number and street.'
+  if (!form.deliverySlot) e.deliverySlot = 'Choose a delivery time.'
+  if (!form.payment) e.payment = 'Choose how you will pay.'
   errors.value = e
-  return !Object.keys(e).length
+  const keys = Object.keys(e)
+  if (keys.length) {
+    errorSummary.value = `Please fix ${keys.length} field${keys.length === 1 ? '' : 's'} below.`
+    focusFirstError(e)
+  } else errorSummary.value = ''
+  return !keys.length
+}
+
+function getPinLocation() {
+  locationMsg.value = ''
+  if (!navigator.geolocation) {
+    locationMsg.value = 'Location not supported. Paste a Google Maps link instead.'
+    return
+  }
+  locating.value = true
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = Number(pos.coords.latitude).toFixed(7)
+      const lng = Number(pos.coords.longitude).toFixed(7)
+      form.latitude = lat
+      form.longitude = lng
+      form.mapUrl = `https://www.google.com/maps?q=${lat},${lng}`
+      showMapFields.value = true
+      locationMsg.value = 'Pin location attached.'
+      locating.value = false
+    },
+    (err) => {
+      const reason = err.code === 1 ? 'Permission denied.' : 'Could not get location.'
+      locationMsg.value = `${reason} You can paste a Google Maps link manually.`
+      locating.value = false
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+  )
+}
+
+async function createServerOrder(order) {
+  const response = await fetch('/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order)
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.message || 'Could not save order')
+  return data.order || order
 }
 
 async function place() {
   if (!validate() || submitting.value) return
   submitting.value = true
-  apiError.value = ''
+  errors.value = {}
+
+  const paymentLabel = paymentMethods.value.find((p) => p.id === form.payment)?.label || 'Cash on Delivery'
+  const slotLabel = slotOptions.value.find((s) => s.value === form.deliverySlot)?.label || form.deliverySlot
+
+  const customer = {
+    name: form.name.trim(),
+    phone: formatPkPhoneDisplay(form.phone),
+    block: form.block === 'Other' ? form.blockOther.trim() : form.block,
+    houseStreet: form.houseStreet.trim(),
+    address: buildAddressLine(),
+    mapUrl: form.mapUrl.trim(),
+    latitude: form.latitude,
+    longitude: form.longitude,
+    deliverySlot: slotLabel,
+    orderSource: form.orderSource,
+    comments: form.comments.trim()
+  }
+
+  let order = {
+    id: nextOrderId(),
+    placedAt: new Date().toISOString(),
+    customer,
+    type: ui.orderType,
+    branchId: ui.branch.id,
+    branchName: ui.branch.name,
+    payment: paymentLabel,
+    deliverySlot: slotLabel,
+    orderSource: form.orderSource || undefined,
+    lines: cart.state.lines.map((l) => ({ ...l })),
+    subtotal: cart.subtotal.value
+  }
 
   try {
-    const payloadBody = {
-      mockMode: Boolean(form.mockMode),
-      apiUrl: form.apiUrl?.trim(),
-      customer: {
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        phoneExtension: form.phoneExtension.trim(),
-        email: form.email.trim(),
-        address: form.address.trim(),
-        comments: form.comments.trim(),
-        notes: form.notes.trim(),
-        branchId: form.branchId.trim() || '1',
-        customerCode: Number(form.customerCode) || 45058,
-        billNumber: form.billNumber.trim(),
-        prefix: form.prefix || 'Demo-',
-        orderType: String(form.orderType)
-      },
-      lines: cart.state.lines.map((line) => ({
-        id: line.id,
-        productCode: productCodeFor(line),
-        name: line.name,
-        description: line.description,
-        note: line.note,
-        price: line.price,
-        qty: line.qty,
-        taxAmt: line.taxAmt || 0
-      }))
-    }
+    order = await createServerOrder(order)
+    try {
+      localStorage.setItem('montaro_last_order', JSON.stringify(order))
+    } catch {}
 
-    const response = await fetch('/api/local/order/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payloadBody)
-    })
-
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      const errMsg = data.message || `Failed to create order (HTTP ${response.status}).`
-      const urlInfo = data.targetUrl ? `[Target: ${data.targetUrl}] ` : ''
-      throw new Error(`${urlInfo}${errMsg}`)
-    }
-
-    const order = {
-      id: data.orderNumber,
-      placedAt: new Date().toISOString(),
-      customer: { ...form },
-      type: ui.orderType,
-      branchId: data.branchId || form.branchId,
-      branchName: ui.branch.name,
-      targetUrl: data.targetUrl || form.apiUrl,
-      payment: form.orderType === '1' ? 'Paid Card (Order Type: 1)' : 'Delivery COD (Order Type: 0)',
-      lines: cart.state.lines.map((l) => ({ ...l, productCode: productCodeFor(l) })),
-      subtotal: data.total ?? cart.subtotal.value,
-      mocked: Boolean(data.mocked),
-      payloadSent: data.payloadSent,
-      upstream: data.upstream
-    }
-
-    try { localStorage.setItem('pgp_last_order', JSON.stringify(order)) } catch {}
+    const waUrl = buildOrderWhatsAppUrl(order)
     cart.clear()
-    router.push('/receipt')
-  } catch (error) {
-    apiError.value = error.message || 'Could not create the order.'
+    window.open(waUrl, '_blank', 'noopener,noreferrer')
+    router.push({ name: 'receipt', query: { order: order.id, wa: '1' } })
+  } catch (e) {
+    errors.value = { submit: e.message || 'Could not place order. Please try again.' }
+    errorSummary.value = errors.value.submit
   } finally {
     submitting.value = false
   }
@@ -153,12 +185,13 @@ async function place() {
 
 <template>
   <section class="checkout">
-    <div class="title-row">
-      <h1>Checkout</h1>
-      <div class="next-order-badge" title="Next order number in sequence">
-        <span>Next Order #: <strong>{{ nextOrderLabel }}</strong></span>
-      </div>
-    </div>
+    <p class="back-top">
+      <RouterLink to="/">← Back to menu</RouterLink>
+    </p>
+    <h1>Checkout</h1>
+    <p class="lead">
+      Delivering to <strong>Naya Nazimabad, Karachi</strong> only · {{ site.deliveryTime }} · {{ openingHoursText() }}
+    </p>
 
     <div v-if="!cart.state.lines.length" class="card empty">
       <p>Your cart is empty.</p>
@@ -168,128 +201,163 @@ async function place() {
     <div v-else class="layout">
       <form class="card" novalidate @submit.prevent="place">
         <div class="head">
-          <h2>Customer Details</h2>
-          <button type="button" class="chg" @click="ui.locationOpen = true">Change Location</button>
+          <h2>Delivery details</h2>
         </div>
-        <p class="where">{{ ui.orderType === 'delivery' ? 'Delivering from' : 'Pickup at' }} <strong>{{ ui.branch.name }}</strong></p>
-
-        <!-- Customer inputs needed for API -->
-        <label>
-          Full Name *
-          <input v-model="form.name" type="text" autocomplete="name" placeholder="Enter customer name" />
-          <small v-if="errors.name">{{ errors.name }}</small>
-        </label>
-
-        <div class="grid-2">
-          <label>
-            Phone Number *
-            <input v-model="form.phone" type="tel" autocomplete="tel" placeholder="e.g. 03001234567" />
-            <small v-if="errors.phone">{{ errors.phone }}</small>
-          </label>
-          <label>
-            Phone Extension (optional)
-            <input v-model="form.phoneExtension" type="text" placeholder="e.g. 101" />
-          </label>
-        </div>
+        <p class="where">We deliver inside <strong>{{ site.deliveryArea }}</strong> · {{ siteConfig.business?.deliveryFeeLabel || 'Free delivery' }}</p>
 
         <label>
-          Address *
-          <textarea v-model="form.address" rows="2" placeholder="Enter delivery or customer address"></textarea>
-          <small v-if="errors.address">{{ errors.address }}</small>
+          Full name *
+          <input
+            id="field-name"
+            v-model="form.name"
+            type="text"
+            autocomplete="name"
+            placeholder="Your name"
+            :aria-invalid="!!errors.name"
+            :aria-describedby="errors.name ? 'err-name' : undefined"
+          />
+          <small v-if="errors.name" id="err-name" role="alert">{{ errors.name }}</small>
         </label>
 
         <label>
-          Comments / Special Instructions (optional)
-          <textarea v-model="form.comments" rows="2" placeholder="Any comments for the order..."></textarea>
+          Mobile number *
+          <input
+            id="field-phone"
+            v-model="form.phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="03XX XXXXXXX"
+            :aria-invalid="!!errors.phone"
+            :aria-describedby="errors.phone ? 'err-phone' : undefined"
+          />
+          <small v-if="errors.phone" id="err-phone" role="alert">{{ errors.phone }}</small>
         </label>
 
-        <!-- API Configuration Collapsible -->
-        <div class="demo-config-box">
-          <button type="button" class="config-toggle" @click="showApiConfig = !showApiConfig">
-            <span class="cfg-title"><Settings2 :size="16" /> Branch & API Settings</span>
-            <span class="cfg-arrow">
-              <ChevronUp v-if="showApiConfig" :size="16" />
-              <ChevronDown v-else :size="16" />
-            </span>
-          </button>
+        <label>
+          Block *
+          <select
+            id="field-block"
+            v-model="form.block"
+            :aria-invalid="!!errors.block"
+            :aria-describedby="errors.block ? 'err-block' : undefined"
+          >
+            <option value="" disabled>Select block</option>
+            <option v-for="b in blocks" :key="b" :value="b">{{ b }}</option>
+          </select>
+          <small v-if="errors.block" id="err-block" role="alert">{{ errors.block }}</small>
+        </label>
 
-          <div v-if="showApiConfig" class="config-body">
-            <label style="margin-bottom: 12px;">
-              Target Backend API URL
-              <input v-model="form.apiUrl" type="text" :placeholder="ORDER_API_URL" />
-              <span style="font-size: 11px; color: #6b7280; font-weight: normal; margin-top: 2px;">
-                Browser communicates through the local sequence manager which forwards directly to this URL.
-              </span>
-            </label>
+        <label v-if="form.block === 'Other'">
+          Your block / area *
+          <input
+            id="field-blockOther"
+            v-model="form.blockOther"
+            type="text"
+            placeholder="e.g. Street 5, Sector name"
+            :aria-invalid="!!errors.blockOther"
+          />
+          <small v-if="errors.blockOther" role="alert">{{ errors.blockOther }}</small>
+        </label>
 
-            <div class="grid-4">
-              <label>
-                Order Prefix
-                <input v-model="form.prefix" type="text" placeholder="Demo-" />
-              </label>
-              <label>
-                Location Code (BranchId)
-                <input v-model="form.branchId" type="text" placeholder="1" />
-              </label>
-              <label>
-                Customer Code
-                <input v-model.number="form.customerCode" type="number" placeholder="45058" />
-              </label>
-              <label>
-                Bill Number (optional)
-                <input v-model="form.billNumber" type="text" placeholder="Auto-generated if empty" />
-              </label>
+        <label>
+          House & street *
+          <input
+            id="field-houseStreet"
+            v-model="form.houseStreet"
+            type="text"
+            autocomplete="street-address"
+            placeholder="House #, street, nearby landmark"
+            :aria-invalid="!!errors.houseStreet"
+          />
+          <small v-if="errors.houseStreet" role="alert">{{ errors.houseStreet }}</small>
+        </label>
+
+        <button type="button" class="toggle-map" @click="showMapFields = !showMapFields">
+          {{ showMapFields ? 'Hide map link' : 'Add Google Maps pin (optional)' }}
+        </button>
+
+        <template v-if="showMapFields">
+          <div class="pin-box">
+            <div>
+              <strong>Delivery pin</strong>
+              <p>Attach your pin for faster delivery.</p>
             </div>
-
-            <div class="mock-option">
-              <label class="mock-label">
-                <input v-model="form.mockMode" type="checkbox" />
-                <span><strong>Offline Demo Mode</strong> (Check this if your backend API is currently offline; it will simulate order creation and increment the order counter).</span>
-              </label>
-            </div>
+            <button type="button" class="pin-btn" :disabled="locating" @click="getPinLocation">
+              {{ locating ? 'Getting pin…' : 'Use my location' }}
+            </button>
           </div>
-        </div>
-
-        <h2 class="pay-h">Payment Method (Order Type)</h2>
-        <div class="pay-options">
-          <label class="pay-card" :class="{ selected: form.orderType === '0' }">
-            <input v-model="form.orderType" type="radio" value="0" name="order_type_sel" />
-            <div class="pay-text">
-              <strong>Delivery COD (Cash on Delivery)</strong>
-              <small>Order_Type: "0"</small>
-            </div>
+          <label>
+            Google Maps link
+            <input v-model="form.mapUrl" type="url" placeholder="https://maps.google.com/..." />
           </label>
-          <label class="pay-card" :class="{ selected: form.orderType === '1' }">
-            <input v-model="form.orderType" type="radio" value="1" name="order_type_sel" />
-            <div class="pay-text">
-              <strong>Paid Card</strong>
-              <small>Order_Type: "1"</small>
-            </div>
+          <p v-if="locationMsg" class="location-msg">{{ locationMsg }}</p>
+        </template>
+
+        <label>
+          Delivery time *
+          <select id="field-deliverySlot" v-model="form.deliverySlot" :aria-invalid="!!errors.deliverySlot">
+            <option v-for="opt in slotOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <small v-if="errors.deliverySlot" role="alert">{{ errors.deliverySlot }}</small>
+        </label>
+
+        <fieldset class="pay-field">
+          <legend>Payment *</legend>
+          <label v-for="p in paymentMethods" :key="p.id" class="radio">
+            <input v-model="form.payment" type="radio" name="payment" :value="p.id" />
+            <span>{{ p.label }}</span>
           </label>
+          <small v-if="errors.payment" role="alert">{{ errors.payment }}</small>
+        </fieldset>
+
+        <label v-if="orderSources.length">
+          How did you hear about us? (optional)
+          <select v-model="form.orderSource">
+            <option value="">—</option>
+            <option v-for="s in orderSources" :key="s" :value="s">{{ s }}</option>
+          </select>
+        </label>
+
+        <label>
+          Order notes (optional)
+          <textarea v-model="form.comments" rows="2" placeholder="Gate code, floor, etc." />
+        </label>
+
+        <div class="mobile-summary card nested">
+          <h2>Order summary</h2>
+          <ul>
+            <li v-for="l in cart.state.lines" :key="l.id + l.note">
+              <img :src="img(l.image)" :alt="l.name" width="52" height="52" loading="lazy" @error="onImgError" />
+              <div class="m">
+                <strong>{{ l.name }}</strong>
+                <small>Qty {{ l.qty }}</small>
+              </div>
+              <span>{{ formatPrice(l.price * l.qty) }}</span>
+            </li>
+          </ul>
+          <div class="total"><span>Subtotal</span><strong>{{ formatPrice(cart.subtotal.value) }}</strong></div>
         </div>
 
-        <div v-if="apiError" class="api-error-card">
-          <AlertCircle :size="18" class="err-ico" />
-          <div class="err-content">
-            <strong>Error placing order:</strong>
-            <p>{{ apiError }}</p>
-            <p class="err-hint">Note: If the backend API URL is not live yet, you can enable "Offline Demo Mode" in settings above to test order placement.</p>
-          </div>
-        </div>
+        <p class="cod-note">
+          After you tap Place Order, WhatsApp opens with your details. Your order is <strong>confirmed only after you send</strong> that message.
+        </p>
 
-        <button class="place" type="submit" :disabled="submitting">
-          {{ submitting ? 'Placing order to API…' : `Place Order (${nextOrderLabel}) · ${formatPrice(cart.subtotal.value)}` }}
+        <p v-if="errorSummary" class="error-summary" role="alert" aria-live="assertive">{{ errorSummary }}</p>
+        <small v-if="errors.submit" class="submit-error" role="alert">{{ errors.submit }}</small>
+
+        <button class="place" type="submit" :disabled="submitting" :aria-busy="submitting">
+          {{ submitting ? 'Placing order…' : `Place Order · ${formatPrice(cart.subtotal.value)}` }}
         </button>
       </form>
 
-      <aside class="card summary">
+      <aside class="card summary desktop-only">
         <h2>Order summary</h2>
         <ul>
           <li v-for="l in cart.state.lines" :key="l.id + l.note">
-            <img :src="img(l.image)" :alt="l.name" @error="onImgError" />
+            <img :src="img(l.image)" :alt="l.name" width="52" height="52" loading="lazy" @error="onImgError" />
             <div class="m">
               <strong>{{ l.name }}</strong>
-              <span class="code-badge">Code: {{ productCodeFor(l) }}</span>
               <small>Qty {{ l.qty }}</small>
             </div>
             <span>{{ formatPrice(l.price * l.qty) }}</span>
@@ -302,56 +370,49 @@ async function place() {
 </template>
 
 <style scoped>
-.checkout { max-width: 1100px; margin: 0 auto; padding: 24px 16px 56px; background: transparent; }
-.title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
-h1 { font-size: 1.9rem; font-weight: 700; color: var(--checkout-heading-text); }
-.next-order-badge { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 6px 14px; border-radius: 999px; font-size: 13px; }
+.checkout { max-width: 1100px; margin: 0 auto; padding: 16px 16px calc(56px + env(safe-area-inset-bottom, 0px)); }
+.back-top { margin-bottom: 8px; }
+.back-top a { color: #1b4332; font-weight: 700; font-size: 14px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+h1 { font-size: 1.75rem; font-weight: 700; color: #1b4332; margin-bottom: 8px; }
+.lead { font-size: 14px; color: #4b5563; margin-bottom: 18px; line-height: 1.5; }
 .layout { display: grid; gap: 20px; }
-.card { background: var(--checkout-card-bg); border: 1px solid var(--checkout-card-border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.nested { background: #fdf6ec; border-color: rgba(27, 67, 50, 0.12); }
 .head { display: flex; justify-content: space-between; align-items: center; }
-h2 { font-size: 1.1rem; font-weight: 700; color: var(--checkout-heading-text); }
-.chg { color: var(--background-color); font-weight: 600; text-decoration: underline; font-size: 14px; }
-.where { font-size: 14px; color: var(--checkout-subheading-text); }
-label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--checkout-subheading-text); }
-input, textarea { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--checkout-input-border); background: var(--checkout-input-bg); color: var(--checkout-input-text); font-weight: 400; resize: none; }
-input:focus, textarea:focus { border-color: var(--background-color); }
+h2 { font-size: 1.1rem; font-weight: 700; }
+.where { font-size: 14px; color: #4b5563; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #374151; }
+input, textarea, select { padding: 12px 14px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; font-weight: 400; resize: none; font-size: 16px; min-height: 44px; }
+input:focus, textarea:focus, select:focus { outline: 2px solid #1b4332; outline-offset: 2px; border-color: #1b4332; }
 small { color: #b91c1c; font-weight: 500; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.demo-config-box { border: 1px dashed var(--checkout-card-border); border-radius: 14px; padding: 12px; background: rgba(0,0,0,0.02); }
-.config-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #4b5563; background: transparent; cursor: pointer; padding: 4px 0; }
-.cfg-title { display: flex; align-items: center; gap: 6px; }
-.config-body { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.06); }
-.mock-option { margin-top: 8px; }
-.mock-label { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; color: #374151; }
-.mock-label input { width: 16px; height: 16px; cursor: pointer; }
-.pay-h { margin-top: 6px; }
-.pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.pay-card { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--checkout-card-border); border-radius: 12px; background: var(--checkout-payment-card-bg); cursor: pointer; transition: all 0.2s; }
-.pay-card.selected { border-color: var(--background-color); box-shadow: 0 0 0 1px var(--background-color); }
-.pay-card input { width: 18px; height: 18px; cursor: pointer; }
-.pay-text { display: flex; flex-direction: column; }
-.pay-text strong { font-size: 13px; color: var(--checkout-heading-text); }
-.pay-text small { color: #6b7280; font-size: 11px; }
-.pay { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--checkout-card-border); border-radius: 12px; background: var(--checkout-payment-card-bg); font-weight: 600; }
-.radio { width: 16px; height: 16px; border-radius: 50%; border: 5px solid var(--background-color); }
-.api-error-card { display: flex; gap: 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 12px 14px; color: #991b1b; font-size: 13px; }
-.err-ico { flex-shrink: 0; margin-top: 2px; }
-.err-content p { margin: 4px 0; }
-.err-hint { font-size: 12px; color: #b91c1c; font-style: italic; }
-.place { padding: 14px; border-radius: 999px; background: var(--checkout-place-order-btn-bg); color: var(--checkout-place-order-btn-text); font-weight: 700; margin-top: 4px; cursor: pointer; }
-.place:hover { opacity: .9; }
+.pay-field { border: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pay-field legend { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.radio { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; }
+.radio input { width: 18px; height: 18px; min-height: auto; }
+.cod-note { font-size: 13px; color: #4b5563; line-height: 1.5; padding: 12px; background: #f0fdf4; border-radius: 12px; border: 1px solid #bbf7d0; }
+.error-summary { padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-weight: 600; font-size: 14px; }
+.pin-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: #fdf6ec; border: 1px solid rgba(27,67,50,.14); border-radius: 14px; }
+.pin-box strong { color: #1b4332; font-size: 14px; }
+.pin-box p { color: #6b7280; font-size: 12px; line-height: 1.5; margin-top: 2px; }
+.pin-btn, .toggle-map { padding: 10px 14px; border-radius: 999px; background: #1b4332; color: #fff; font-weight: 700; font-size: 13px; }
+.toggle-map { align-self: flex-start; background: transparent; color: #1b4332; border: 1px solid #1b4332; }
+.pin-btn:disabled { opacity: .65; cursor: wait; }
+.location-msg { font-size: 13px; color: #1b4332; }
+.submit-error { display: block; }
+.place { padding: 14px; border-radius: 999px; background: #f08a24; color: #fff; font-weight: 700; margin-top: 4px; cursor: pointer; min-height: 48px; font-size: 16px; }
 .place:disabled { opacity: .6; cursor: default; }
-.summary ul { display: flex; flex-direction: column; gap: 12px; }
-.summary li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-.summary img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+.summary ul, .mobile-summary ul { display: flex; flex-direction: column; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.summary li, .mobile-summary li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.summary img, .mobile-summary img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .m { flex: 1; display: flex; flex-direction: column; }
-.code-badge { font-size: 11px; color: #4b5563; font-family: monospace; background: rgba(0,0,0,0.05); padding: 1px 6px; border-radius: 4px; display: inline-block; width: fit-content; margin: 2px 0; }
 .m small { color: #6b7280; font-weight: 400; }
-.total { display: flex; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--checkout-card-border); font-size: 16px; }
+.total { display: flex; justify-content: space-between; padding-top: 12px; border-top: 1px solid #e5e7eb; font-size: 16px; }
 .empty { align-items: center; text-align: center; padding: 40px 20px; }
-.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: var(--background-color); color: #fff; font-weight: 600; text-decoration: none; }
-@media (min-width: 900px) { .layout { grid-template-columns: 1.4fr 1fr; align-items: start; } }
-@media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: #1b4332; color: #fff; font-weight: 600; text-decoration: none; min-height: 44px; }
+.desktop-only { display: none; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: 1.4fr 1fr; align-items: start; }
+  .desktop-only { display: flex; }
+  .nested { display: none; }
+}
 </style>
