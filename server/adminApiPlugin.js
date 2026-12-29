@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const configPath = path.join(root, 'public', 'montaro-config.json')
+const distConfigPath = path.join(root, 'dist', 'montaro-config.json')
 const indexPath = path.join(root, 'index.html')
+const distIndexPath = path.join(root, 'dist', 'index.html')
 const imagesDir = path.join(root, 'public', 'images')
 const ordersPath = path.join(root, 'data', 'orders.json')
 
@@ -73,10 +75,18 @@ function statusLabel(status) {
     .join(' ')
 }
 
-async function syncSeoToIndex(config) {
+async function writeLiveConfig(body) {
+  const json = JSON.stringify(body, null, 2) + '\n'
+  await fs.writeFile(configPath, json, 'utf8')
+  try {
+    await fs.mkdir(path.dirname(distConfigPath), { recursive: true })
+    await fs.writeFile(distConfigPath, json, 'utf8')
+  } catch {}
+}
+
+async function patchIndexHtml(html, config) {
   const seo = config.seo || {}
   const site = config.site || {}
-  let html = await fs.readFile(indexPath, 'utf8')
 
   const replacements = [
     [/<title>[^<]*<\/title>/, `<title>${escapeHtml(seo.title || 'Montaro')}</title>`],
@@ -118,8 +128,29 @@ async function syncSeoToIndex(config) {
 
   const ld = buildJsonLd(config)
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">\n${ld}\n    </script>`)
+  return html
+}
 
+async function syncSeoToIndex(config) {
+  let html = await fs.readFile(indexPath, 'utf8')
+  html = await patchIndexHtml(html, config)
   await fs.writeFile(indexPath, html, 'utf8')
+  try {
+    const distHtml = await fs.readFile(distIndexPath, 'utf8')
+    await fs.writeFile(distIndexPath, await patchIndexHtml(distHtml, config), 'utf8')
+  } catch {}
+}
+
+async function runPrerenderInject() {
+  const script = path.join(root, 'scripts', 'inject-static-html.mjs')
+  try {
+    await fs.access(script)
+    const { spawn } = await import('node:child_process')
+    await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [script], { cwd: root, stdio: 'inherit' })
+      child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Prerender failed'))))
+    })
+  } catch {}
 }
 
 function buildJsonLd(config) {
@@ -183,7 +214,7 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function adminMiddleware() {
+export function adminMiddleware() {
   return async (req, res, next) => {
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname
@@ -287,14 +318,14 @@ function adminMiddleware() {
           return
         }
         const body = await readBody(req)
-        const json = JSON.stringify(body, null, 2) + '\n'
-        await fs.writeFile(configPath, json, 'utf8')
+        await writeLiveConfig(body)
         await syncSeoToIndex(body)
+        await runPrerenderInject()
         res.setHeader('Content-Type', 'application/json')
         res.end(
           JSON.stringify({
             ok: true,
-            message: 'Saved. Rebuild (npm run build) before uploading dist for static hosting.'
+            message: 'Saved. Config, SEO, and live montaro-config.json updated.'
           })
         )
         return
@@ -315,7 +346,13 @@ function adminMiddleware() {
           return
         }
         await fs.mkdir(imagesDir, { recursive: true })
-        await fs.writeFile(path.join(imagesDir, safe), Buffer.from(b64, 'base64'))
+        const imageFile = path.join(imagesDir, safe)
+        await fs.writeFile(imageFile, Buffer.from(b64, 'base64'))
+        try {
+          const distImages = path.join(root, 'dist', 'images')
+          await fs.mkdir(distImages, { recursive: true })
+          await fs.copyFile(imageFile, path.join(distImages, safe))
+        } catch {}
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify({ url: `/images/${safe}` }))
         return

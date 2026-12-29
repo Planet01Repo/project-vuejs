@@ -21,6 +21,14 @@ const draft = reactive(configSnapshot())
 const menuJson = ref('')
 const jsonError = ref('')
 
+function onBlocksInput(e) {
+  if (!draft.business) draft.business = { blocks: [] }
+  draft.business.blocks = String(e.target.value)
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
 const bannerTargets = computed(() => {
   const ids = (draft.categories || []).map((c) => ({ value: c.id, label: c.name }))
   return [
@@ -199,6 +207,8 @@ async function save() {
       {
         site: { ...draft.site },
         seo: { ...draft.seo },
+        business: { ...draft.business },
+        checkout: { ...draft.checkout },
         branches: draft.branches,
         banners: draft.banners,
         ingredientIcons: draft.ingredientIcons,
@@ -208,7 +218,7 @@ async function save() {
       },
       getPwd()
     )
-    message.value = 'Saved. Live site updated. Run npm run build before uploading dist for static hosting.'
+    message.value = 'Saved. Menu, SEO, hours, and config are live on this server.'
   } catch (e) {
     error.value = e.message
   } finally {
@@ -222,7 +232,10 @@ async function save() {
     <section class="admin">
       <template v-if="!authed">
         <h1>Montaro Admin</h1>
-        <p class="hint">Sign in to edit menu, banners, and SEO. Works while <code>npm run dev</code> is running.</p>
+        <p class="hint">
+          Sign in to edit menu, banners, SEO, hours, and orders. Use <code>npm run dev</code> locally, or
+          <code>npm run build &amp;&amp; npm start</code> on your server, then open <strong>/admin</strong> on the same host.
+        </p>
         <label class="field">
           Password
           <input v-model="password" type="password" autocomplete="current-password" @keyup.enter="login" />
@@ -248,7 +261,7 @@ async function save() {
 
         <nav class="tabs">
           <button :class="{ on: tab === 'seo' }" @click="tab = 'seo'">SEO</button>
-          <button :class="{ on: tab === 'contact' }" @click="tab = 'contact'">Contact</button>
+          <button :class="{ on: tab === 'contact' }" @click="tab = 'contact'">Contact &amp; hours</button>
           <button :class="{ on: tab === 'orders' }" @click="tab = 'orders'; loadOrders()">Orders</button>
           <button :class="{ on: tab === 'banners' }" @click="tab = 'banners'">Banners</button>
           <button :class="{ on: tab === 'menu' }" @click="tab = 'menu'">Menu (JSON)</button>
@@ -283,6 +296,15 @@ async function save() {
           <label class="field">siteUrl <input v-model="draft.site.siteUrl" /></label>
           <label class="field">logo path <input v-model="draft.site.logo" /></label>
           <label class="field">background path <input v-model="draft.site.background" /></label>
+          <h3 class="subhead">Opening hours (Asia/Karachi)</h3>
+          <label class="field">opensAt (24h, e.g. 18:00) <input v-model="draft.business.opensAt" /></label>
+          <label class="field">closesAt (24h, e.g. 23:00) <input v-model="draft.business.closesAt" /></label>
+          <label class="field">hoursLabel <input v-model="draft.business.hoursLabel" /></label>
+          <label class="field">hoursShort <input v-model="draft.business.hoursShort" /></label>
+          <label class="field">deliveryFeeLabel <input v-model="draft.business.deliveryFeeLabel" /></label>
+          <label class="field">blocks (one per line)
+            <textarea :value="(draft.business?.blocks || []).join('\n')" rows="5" @input="onBlocksInput" />
+          </label>
         </div>
 
         <div v-show="tab === 'orders'" class="panel">
@@ -399,6 +421,7 @@ async function save() {
 }
 h1 { font-size: 1.6rem; color: #1b4332; margin-bottom: 4px; }
 h2 { font-size: 1.1rem; margin-bottom: 12px; color: #1b4332; }
+.subhead { font-size: 1rem; margin: 20px 0 10px; color: #1b4332; font-weight: 700; }
 .hint { font-size: 13px; color: #6b7280; margin-bottom: 16px; line-height: 1.5; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
 input, textarea, select { font-weight: 400; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }

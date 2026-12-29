@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/inject-static-html.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server/productionServer.js"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.1.0",

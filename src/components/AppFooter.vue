@@ -29,6 +29,7 @@ import { img, onImgError } from '@/utils/assets'
           <div class="col right">
             <div class="links">
               <RouterLink v-for="l in footerLinks" :key="l.slug" :to="`/pages/${l.slug}`"><span>{{ l.title }}</span></RouterLink>
+              <RouterLink to="/admin" class="staff"><span>Staff admin</span></RouterLink>
             </div>
             <p class="seo-note">Montaro pizza delivery in Naya Nazimabad, Karachi — order chicken tikka pizza online.</p>
           </div>

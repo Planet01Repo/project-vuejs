@@ -30,11 +30,15 @@ Configure the server so all routes fall back to `index.html` (SPA), including `/
 - Images: [`public/images/`](public/images/) (`montaro-logo.png`, `montaro-poster.jpg`, …)
 - Optional [`.env`](.env.example): `VITE_ASSET_BASE`, `VITE_WHATSAPP_NUMBER`
 
-## Admin (menu, banners, SEO)
+## Admin (menu, banners, SEO, orders, hours)
 
-Open **http://localhost:5173/admin** while `npm run dev` is running.
+- **Local dev:** `npm run dev` → **http://localhost:5173/admin**
+- **Production (orders + saves work):** `npm run build` then `npm start` → **http://your-host:8080/admin** (set `PORT` in env)
+- Footer link **Staff admin** → `/admin` (hidden from search via `robots.txt`)
 
-- Default password: `montaro` (change with `ADMIN_PASSWORD` in `.env`)
+Default password: `montaro` (change with `ADMIN_PASSWORD` in `.env`)
+
+On **static-only** hosting (upload `dist/` with no Node), admin login may load but **Save** and **Orders** will not work — run the Node server above on your VPS/Laragon machine and point the domain to it.
 - Saves to [`public/montaro-config.json`](public/montaro-config.json) and updates [`index.html`](index.html) SEO tags
 - Orders are stored in [`data/orders.json`](data/orders.json), visible in **Admin → Orders**, and customers can track them at `/order/<order-id>`
 - After editing on production static host: run `npm run build` and re-upload `dist/` (including `montaro-config.json`)

@@ -120,6 +120,8 @@ export function configSnapshot() {
   return {
     site: { ...siteConfig.site },
     seo: { ...siteConfig.seo },
+    business: JSON.parse(JSON.stringify(siteConfig.business || {})),
+    checkout: JSON.parse(JSON.stringify(siteConfig.checkout || {})),
     branches: JSON.parse(JSON.stringify(siteConfig.branches)),
     banners: JSON.parse(JSON.stringify(siteConfig.banners)),
     ingredientIcons: { ...siteConfig.ingredientIcons },
