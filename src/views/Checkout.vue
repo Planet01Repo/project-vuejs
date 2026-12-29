@@ -5,7 +5,7 @@ import { cart } from '@/store/cart'
 import { ui } from '@/store/ui'
 import { site, siteConfig } from '@/data/site'
 import { img, onImgError, formatPrice } from '@/utils/assets'
-import { buildOrderWhatsAppUrl } from '@/utils/whatsappOrder'
+import { saveLocalOrder } from '@/utils/localOrders'
 import {
   isValidPkMobile,
   formatPkPhoneDisplay,
@@ -129,14 +129,14 @@ function getPinLocation() {
   )
 }
 
-async function createServerOrder(order) {
+async function tryServerOrder(order) {
   const response = await fetch('/api/orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(order)
   })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || 'Could not save order')
+  if (!response.ok) throw new Error(data.message || 'Server unavailable')
   return data.order || order
 }
 
@@ -173,19 +173,21 @@ async function place() {
     deliverySlot: slotLabel,
     orderSource: form.orderSource || undefined,
     lines: cart.state.lines.map((l) => ({ ...l })),
-    subtotal: cart.subtotal.value
+    subtotal: cart.subtotal.value,
+    status: 'pending',
+    statusLabel: 'Order received',
+    history: [{ status: 'pending', at: new Date().toISOString(), note: 'Order received' }]
   }
 
   try {
-    order = await createServerOrder(order)
     try {
-      localStorage.setItem('montaro_last_order', JSON.stringify(order))
-    } catch {}
-
-    const waUrl = buildOrderWhatsAppUrl(order)
+      order = await tryServerOrder(order)
+    } catch {
+      /* static hosting: order is still saved on this device */
+    }
+    order = saveLocalOrder(order)
     cart.clear()
-    window.open(waUrl, '_blank', 'noopener,noreferrer')
-    router.push({ name: 'receipt', query: { order: order.id, wa: '1' } })
+    router.push({ name: 'receipt', query: { order: order.id } })
   } catch (e) {
     errors.value = { submit: e.message || 'Could not place order. Please try again.' }
     errorSummary.value = errors.value.submit
@@ -359,11 +361,10 @@ async function place() {
         </div>
 
         <p class="cod-note">
-          After you tap Place Order, WhatsApp opens with your details. Your order is <strong>confirmed only after you send</strong> that message.
+          Your order is placed on this website when you tap Place Order. You can optionally message us on WhatsApp from the next screen — sending is not required.
         </p>
 
         <p v-if="errorSummary" class="error-summary" role="alert" aria-live="assertive">{{ errorSummary }}</p>
-        <small v-if="errors.submit" class="submit-error" role="alert">{{ errors.submit }}</small>
 
         <button class="place" type="submit" :disabled="submitting" :aria-busy="submitting">
           {{ submitting ? 'Placing order…' : `Place Order · ${formatPrice(cart.subtotal.value)}` }}
@@ -389,19 +390,49 @@ async function place() {
 </template>
 
 <style scoped>
-.checkout { max-width: 1100px; margin: 0 auto; padding: 16px 16px calc(56px + env(safe-area-inset-bottom, 0px)); }
+.checkout {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 12px calc(56px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
 .back-top { margin-bottom: 8px; }
 .back-top a { color: #1b4332; font-weight: 700; font-size: 14px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 h1 { font-size: 1.75rem; font-weight: 700; color: #1b4332; margin-bottom: 8px; }
 .lead { font-size: 14px; color: #4b5563; margin-bottom: 18px; line-height: 1.5; }
-.layout { display: grid; gap: 20px; }
-.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.layout { display: grid; gap: 20px; min-width: 0; width: 100%; }
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
 .nested { background: #fdf6ec; border-color: rgba(27, 67, 50, 0.12); }
 .head { display: flex; justify-content: space-between; align-items: center; }
 h2 { font-size: 1.1rem; font-weight: 700; }
 .where { font-size: 14px; color: #4b5563; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #374151; }
-input, textarea, select { padding: 12px 14px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; font-weight: 400; resize: none; font-size: 16px; min-height: 44px; }
+input, textarea, select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  font-weight: 400;
+  resize: none;
+  font-size: 16px;
+  min-height: 44px;
+}
 input:focus, textarea:focus, select:focus { outline: 2px solid #1b4332; outline-offset: 2px; border-color: #1b4332; }
 small { color: #b91c1c; font-weight: 500; }
 .pay-field { border: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -418,10 +449,38 @@ small { color: #b91c1c; font-weight: 500; }
 .pin-btn:disabled { opacity: .65; cursor: wait; }
 .location-msg { font-size: 13px; color: #1b4332; }
 .submit-error { display: block; }
-.place { padding: 14px; border-radius: 999px; background: #f08a24; color: #fff; font-weight: 700; margin-top: 4px; cursor: pointer; min-height: 48px; font-size: 16px; }
+.place {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 999px;
+  background: #f08a24;
+  color: #fff;
+  font-weight: 700;
+  margin-top: 4px;
+  cursor: pointer;
+  min-height: 48px;
+  font-size: 15px;
+  line-height: 1.25;
+}
 .place:disabled { opacity: .6; cursor: default; }
 .summary ul, .mobile-summary ul { display: flex; flex-direction: column; gap: 12px; list-style: none; padding: 0; margin: 0; }
-.summary li, .mobile-summary li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.summary li, .mobile-summary li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  min-width: 0;
+}
+.m strong {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.mobile-summary li > span:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .summary img, .mobile-summary img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .m { flex: 1; display: flex; flex-direction: column; }
 .m small { color: #6b7280; font-weight: 400; }

@@ -45,17 +45,7 @@
     "priceRange": "Rs 500 - Rs 1400",
     "kitchenDescription": "Montaro is a home-based pizza kitchen in Naya Nazimabad, Karachi. We make fresh chicken tikka pizza at home and deliver it free, inside Naya Nazimabad only.",
     "slotMinutes": 30,
-    "blocks": [
-      "Block A",
-      "Block B",
-      "Block C",
-      "Block D",
-      "Block E",
-      "Block F",
-      "Block G",
-      "Block H",
-      "Other"
-    ]
+    "blocks": ["Block A", "Block B", "Block C", "Block D"]
   },
   "checkout": {
     "paymentMethods": [

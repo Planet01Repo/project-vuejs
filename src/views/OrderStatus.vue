@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { formatPrice } from '@/utils/assets'
 import { site } from '@/data/site'
+import { getLocalOrder } from '@/utils/localOrders'
 
 const props = defineProps({ id: { type: String, required: true } })
 
@@ -16,14 +17,20 @@ async function loadOrder() {
   error.value = ''
   try {
     const res = await fetch(`/api/orders/${encodeURIComponent(props.id)}`)
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Order not found')
-    order.value = data
-  } catch (e) {
-    error.value = e.message
-  } finally {
-    loading.value = false
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      order.value = data
+      return
+    }
+  } catch {}
+
+  const local = getLocalOrder(props.id)
+  if (local) {
+    order.value = local
+  } else {
+    error.value = 'Order not found on this device. Call or WhatsApp us with your order details.'
   }
+  loading.value = false
 }
 
 onMounted(loadOrder)

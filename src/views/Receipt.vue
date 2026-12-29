@@ -27,10 +27,10 @@ const waLink = computed(() => (order.value ? buildOrderWhatsAppUrl(order.value) 
     </div>
 
     <div v-else class="card">
-      <span class="status">Awaiting WhatsApp</span>
+      <span class="status">Order placed</span>
       <h1>Thank you, {{ order.customer.name }}!</h1>
       <p class="confirm-note">
-        Your order is saved as <strong>#{{ order.id }}</strong>. It is <strong>confirmed only after you send</strong> the WhatsApp message we opened for you.
+        Your order <strong>#{{ order.id }}</strong> is received. We will contact you on the phone number you provided if we need anything.
       </p>
       <p class="muted">{{ when }}</p>
       <RouterLink class="track-link" :to="{ name: 'order-status', params: { id: route.query.order || order.id } }">Track order status</RouterLink>
@@ -59,7 +59,8 @@ const waLink = computed(() => (order.value ? buildOrderWhatsAppUrl(order.value) 
         <strong>{{ formatPrice(order.subtotal) }}</strong>
       </div>
 
-      <a v-if="waLink" class="btn wa" :href="waLink" target="_blank" rel="noopener noreferrer">Open WhatsApp to confirm order</a>
+      <a v-if="waLink" class="btn wa" :href="waLink" target="_blank" rel="noopener noreferrer">Optional: send order on WhatsApp</a>
+      <p v-if="waLink" class="muted wa-hint">Opens WhatsApp with your order written out. You can edit or send it — or skip and we will still prepare your order.</p>
       <p class="muted foot-note">Need help? Call or WhatsApp <a :href="'tel:' + site.phoneTel">{{ site.phone }}</a>.</p>
       <RouterLink to="/" class="btn outline">Place another order</RouterLink>
     </div>
@@ -67,8 +68,26 @@ const waLink = computed(() => (order.value ? buildOrderWhatsAppUrl(order.value) 
 </template>
 
 <style scoped>
-.receipt { max-width: 680px; margin: 0 auto; padding: 32px 16px 56px; }
-.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.receipt {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 12px 56px;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.wa-hint { font-size: 13px; margin-top: -6px; }
 .center { align-items: center; text-align: center; }
 .status { align-self: flex-start; background: #22c55e; color: #fff; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 h1 { font-size: 1.5rem; font-weight: 800; color: #1b4332; }
