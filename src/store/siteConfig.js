@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { applySeo } from '@/utils/seo'
 import { uniqueMenuItems } from '@/utils/business'
+import { readJsonResponse } from '@/utils/apiResponse'
 import defaultConfig from '../../public/montaro-config.json'
 
 function replaceArray(target, next) {
@@ -74,8 +75,9 @@ export async function loadSiteConfig() {
 
 export async function fetchAdminConfig() {
   const res = await fetch('/api/admin/config')
-  if (!res.ok) throw new Error('Admin API unavailable')
-  return res.json()
+  const data = await readJsonResponse(res)
+  if (!res.ok) throw new Error(data.message || 'Admin API unavailable')
+  return data
 }
 
 export async function saveAdminConfig(payload, password) {
@@ -87,7 +89,7 @@ export async function saveAdminConfig(payload, password) {
     },
     body: JSON.stringify(payload)
   })
-  const data = await res.json().catch(() => ({}))
+  const data = await readJsonResponse(res)
   if (!res.ok) throw new Error(data.message || 'Save failed')
   applyConfig(payload)
   refreshSeo()
@@ -100,7 +102,7 @@ export async function verifyAdminPassword(password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password })
   })
-  const data = await res.json().catch(() => ({}))
+  const data = await readJsonResponse(res)
   if (!res.ok) throw new Error(data.message || 'Login failed')
   return true
 }

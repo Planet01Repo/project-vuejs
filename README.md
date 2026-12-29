@@ -38,7 +38,13 @@ Configure the server so all routes fall back to `index.html` (SPA), including `/
 
 Default password: `montaro` (change with `ADMIN_PASSWORD` in `.env`)
 
-On **static-only** hosting (upload `dist/` with no Node), admin login may load but **Save** and **Orders** will not work — run the Node server above on your VPS/Laragon machine and point the domain to it.
+**Namecheap shared hosting:** each `npm run build` includes **`dist/api/`** (PHP) and `.htaccess` routes `/api/*` to PHP. After upload:
+
+1. Copy `api/local-config.sample.php` → `api/local-config.php` on the server and set your password.
+2. Ensure folder `api/data/` is writable (chmod `755` or `775`) so orders can be saved.
+3. Test: `https://yoursite.net/api/admin/login` should not return HTML (use browser devtools or POST from admin login).
+
+On **static-only** hosting without PHP, admin **Save** and **Orders** will not work — use Node (`npm start`) or enable PHP as above.
 - Saves to [`public/montaro-config.json`](public/montaro-config.json) and updates [`index.html`](index.html) SEO tags
 - Orders are stored in [`data/orders.json`](data/orders.json), visible in **Admin → Orders**, and customers can track them at `/order/<order-id>`
 - After editing on production static host: run `npm run build` and re-upload `dist/` (including `montaro-config.json`)

@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { configSnapshot, saveAdminConfig, verifyAdminPassword } from '@/data/site'
+import { readJsonResponse } from '@/utils/apiResponse'
 import { Trash2, Upload } from 'lucide-vue-next'
 
 const AUTH_KEY = 'montaro_admin_auth'
@@ -72,7 +73,7 @@ async function loadOrders() {
   error.value = ''
   try {
     const res = await fetch('/api/admin/orders', { headers: { 'X-Admin-Password': getPwd() } })
-    const data = await res.json()
+    const data = await readJsonResponse(res)
     if (!res.ok) throw new Error(data.message || 'Could not load orders')
     orders.value = data.orders || []
     statuses.value = data.statuses || statuses.value
@@ -92,7 +93,7 @@ async function updateOrderStatus(order, status) {
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': getPwd() },
       body: JSON.stringify({ status })
     })
-    const data = await res.json()
+    const data = await readJsonResponse(res)
     if (!res.ok) throw new Error(data.message || 'Could not update order')
     Object.assign(order, data.order)
     message.value = `Order ${order.id} status updated to ${statusLabel(status)}.`
@@ -135,7 +136,7 @@ function uploadImageFile(file) {
           },
           body: JSON.stringify({ filename: file.name, dataBase64: reader.result })
         })
-        const data = await res.json()
+        const data = await readJsonResponse(res)
         if (!res.ok) throw new Error(data.message || 'Upload failed')
         resolve(data.url)
       } catch (err) {
