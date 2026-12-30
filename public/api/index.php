@@ -60,6 +60,7 @@ function publicOrder(array $order): array
         'placedAt' => $order['placedAt'] ?? '',
         'status' => $order['status'] ?? 'pending',
         'statusLabel' => statusLabel($order['status'] ?? 'pending'),
+        'deliverySlot' => $order['deliverySlot'] ?? ($c['deliverySlot'] ?? ''),
         'customer' => [
             'name' => $c['name'] ?? '',
             'phone' => $c['phone'] ?? '',

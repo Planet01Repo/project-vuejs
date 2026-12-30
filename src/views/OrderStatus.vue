@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { formatPrice } from '@/utils/assets'
 import { site } from '@/data/site'
 import { getLocalOrder } from '@/utils/localOrders'
+import { readJsonResponse } from '@/utils/apiResponse'
 
 const props = defineProps({ id: { type: String, required: true } })
 
@@ -12,28 +13,52 @@ const error = ref('')
 
 const history = computed(() => order.value?.history || [])
 
+function statusLabel(status) {
+  return String(status || 'pending')
+    .split('_')
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .join(' ')
+}
+
 async function loadOrder() {
   loading.value = true
   error.value = ''
+  order.value = null
+  let found = false
   try {
     const res = await fetch(`/api/orders/${encodeURIComponent(props.id)}`)
-    const data = await res.json().catch(() => ({}))
-    if (res.ok) {
-      order.value = data
-      return
+    const data = await readJsonResponse(res)
+    if (res.ok && data?.id) {
+      order.value = {
+        ...data,
+        statusLabel: data.statusLabel || statusLabel(data.status)
+      }
+      found = true
     }
-  } catch {}
+  } catch {
+    /* fall back to local storage */
+  }
 
-  const local = getLocalOrder(props.id)
-  if (local) {
-    order.value = local
-  } else {
-    error.value = 'Order not found on this device. Call or WhatsApp us with your order details.'
+  if (!found) {
+    const local = getLocalOrder(props.id)
+    if (local) {
+      order.value = {
+        ...local,
+        statusLabel: local.statusLabel || statusLabel(local.status)
+      }
+      found = true
+    }
+  }
+
+  if (!found) {
+    error.value =
+      'Order not found. Check the order number (e.g. MT-8JWQND) or use Track order from the footer.'
   }
   loading.value = false
 }
 
 onMounted(loadOrder)
+watch(() => props.id, loadOrder)
 </script>
 
 <template>
@@ -50,7 +75,8 @@ onMounted(loadOrder)
           <span class="pill">{{ order.statusLabel }}</span>
           <button class="refresh" @click="loadOrder">Refresh</button>
         </div>
-        <p class="muted">Order <strong>#{{ order.id }}</strong></p>
+        <p class="muted">Order <strong>#{{ order.id }}</strong> · {{ order.payment }}</p>
+        <p v-if="order.deliverySlot" class="muted">Delivery: {{ order.deliverySlot }}</p>
         <p class="muted">Need help? WhatsApp or call <a :href="'tel:' + site.phoneTel">{{ site.phone }}</a>.</p>
 
         <div class="meta">

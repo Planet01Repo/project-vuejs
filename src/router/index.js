@@ -37,6 +37,12 @@ const router = createRouter({
       meta: { title: 'Order Confirmed | Montaro', robots: 'noindex' }
     },
     {
+      path: '/track',
+      name: 'track-order',
+      component: () => import('@/views/TrackOrder.vue'),
+      meta: { title: 'Track Your Order | Montaro', robots: 'noindex' }
+    },
+    {
       path: '/order/:id',
       name: 'order-status',
       component: () => import('@/views/OrderStatus.vue'),

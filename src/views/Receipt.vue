@@ -34,6 +34,7 @@ const waLink = computed(() => (order.value ? buildOrderWhatsAppUrl(order.value) 
       </p>
       <p class="muted">{{ when }}</p>
       <RouterLink class="track-link" :to="{ name: 'order-status', params: { id: route.query.order || order.id } }">Track order status</RouterLink>
+      <RouterLink class="track-link secondary" :to="{ name: 'track-order' }">Look up another order</RouterLink>
       <p class="muted">We deliver in <strong>Naya Nazimabad, Karachi</strong> · {{ site.deliveryTime }}</p>
 
       <div class="meta">
@@ -106,5 +107,6 @@ a { text-decoration: underline; }
 .btn.wa { background: #25d366; }
 .btn.outline { background: transparent; color: #1b4332; border: 2px solid #1b4332; }
 .track-link { color: #1b4332; font-weight: 700; text-decoration: underline; width: fit-content; }
+.track-link.secondary { font-size: 13px; font-weight: 600; margin-top: -6px; }
 .center .btn { align-self: center; }
 </style>
